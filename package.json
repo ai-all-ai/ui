@@ -1,8 +1,9 @@
 {
   "name": "@ai.all/ui",
-  "version": "0.4.0-beta.3",
-  "description": "Universal monochrome UI foundation, design tokens, and living pattern catalog for DS7 web projects",
+  "version": "0.4.0-beta.4",
+  "description": "Standalone Vue UI system, design tokens, Media Engine, Brandbook, and Nuxt developer tools",
   "keywords": [
+    "ai.all",
     "design-system",
     "ui-kit",
     "components",
@@ -11,7 +12,10 @@
     "atomic-design",
     "brandbook",
     "design-tokens",
-    "accessibility"
+    "accessibility",
+    "media-engine",
+    "asset-gallery",
+    "developer-tools"
   ],
   "homepage": "https://github.com/ai-all-ai/ui#readme",
   "repository": {
@@ -58,11 +62,13 @@
     "ui": "bin/ui.js"
   },
   "files": [
+    "brand/",
     "bin/",
     "components/",
     "gallery/",
     "tokens/",
     "templates/",
+    "docs/",
     "aiall-pack.json",
     "ALL.md",
     "README.md",
@@ -86,8 +92,8 @@
     "test:one": "node --test",
     "check": "node bin/ui.js check",
     "check:strict": "node bin/ui.js check --strict",
-    "format": "npx --yes prettier@3.6.2 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
-    "format:check": "npx --yes prettier@3.6.2 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format": "npx --yes prettier@3.10.1 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format:check": "npx --yes prettier@3.10.1 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
     "prepublishOnly": "npm run format:check && npm test && npm run check:strict",
     "verify": "npm run format:check && npm test && npm run check:strict && npm run test:package",
     "release:check": "bash scripts/release-check.sh",
@@ -99,19 +105,22 @@
     "@vue/compiler-sfc": "3.5.46",
     "esbuild": "0.28.2",
     "lighthouse": "13.6.0",
-    "nuxt": "^4.0.0",
+    "nuxt": "^4.7.1",
     "playwright": "1.65.1",
-    "prettier": "3.6.2",
-    "typescript": "5.9.3",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "vue": "3.5.46",
     "vue-tsc": "3.3.14"
   },
-  "overrides": {
-    "vue-router": "5.5.1"
-  },
   "peerDependencies": {
+    "nuxt": "^4.0.0",
+    "vue": "^3.5.0",
     "sharp": ">=0.33.0"
   },
   "peerDependenciesMeta": {
+    "nuxt": {
+      "optional": true
+    },
     "sharp": {
       "optional": true
     }

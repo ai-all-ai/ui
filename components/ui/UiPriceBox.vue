@@ -26,12 +26,10 @@ const money = (value: number, sign = false) =>
 <template>
   <div class="pbox">
     <p class="line">
-      <span>{{ baseLabel }}</span
-      ><span>{{ money(base) }}</span>
+      <span>{{ baseLabel }}</span><span>{{ money(base) }}</span>
     </p>
     <p class="line">
-      <span>{{ extrasLabel }}</span
-      ><span>{{ money(extras, true) }}</span>
+      <span>{{ extrasLabel }}</span><span>{{ money(extras, true) }}</span>
     </p>
     <p class="total" aria-live="polite">
       <span class="total-label">{{ totalLabel }}</span>

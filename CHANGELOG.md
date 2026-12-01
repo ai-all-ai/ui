@@ -4,6 +4,20 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.4.0-beta.4] - 2026-12-02
+
+### Added
+
+- Declare Vue as a required peer and Nuxt and Sharp as optional peers; include the linked documentation and shared brand assets in the package.
+
+### Changed
+
+- Rework README navigation, fix its performance-guide link, and remove duplicated gallery instructions.
+- Remove stale package-size claims and proposals from the site setup guide.
+- Route source-gallery work from the UI agent rules to its guide and clarify the production-asset boundary.
+- Align ecosystem information, integration examples and the package test with the current AI.ALL registry and supported DS7 version.
+- Use the current compatible Nuxt, TypeScript and Prettier toolchain; the package build remains on TypeScript 6 until `vue-tsc` supports TypeScript 7.
+
 ## [0.4.0-beta.3] - 2026-11-28
 
 ### Added

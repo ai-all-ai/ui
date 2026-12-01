@@ -1,22 +1,29 @@
-# @ai.all/ui
-
-[![CI](https://github.com/ai-all-ai/ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ai-all-ai/ui/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@ai.all/ui)](https://www.npmjs.com/package/@ai.all/ui)
-[![node](https://img.shields.io/node/v/@ai.all/ui)](https://nodejs.org)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-
-> **Tokens first, then components, then the brandbook.** A monochrome UI kit for DS7 web projects: tokens, base HTML styles, self-contained Vue components and a living `/ui` brandbook with developer tools.
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ai-all-ai/ui/main/brand/ai-all.svg" width="190" alt="AI.ALL" />
+  <p><img src="https://raw.githubusercontent.com/ai-all-ai/ui/main/brand/ui.svg" width="56" alt="" /></p>
+  <h1>AI.ALL UI</h1>
+  <p><strong>A standalone Vue design system and Media Engine, with an optional Nuxt integration.</strong></p>
+  <p>
+    <a href="https://www.npmjs.com/package/@ai.all/ui"><img src="https://img.shields.io/npm/v/@ai.all/ui?label=npm%20latest" alt="npm latest" /></a>
+    <a href="https://www.npmjs.com/package/@ai.all/ui?activeTab=versions"><img src="https://img.shields.io/npm/v/@ai.all/ui/next?label=npm%20next" alt="npm next" /></a>
+    <a href="https://img.shields.io/node/v/@ai.all/ui"><img src="https://img.shields.io/node/v/@ai.all/ui?label=Node.js" alt="Node.js version" /></a>
+    <a href="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml"><img src="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" /></a>
+  </p>
+</div>
 
 ```bash
 npm install @ai.all/ui
 npx ui init
 ```
 
+**Documentation:** [Site setup](docs/SITE-SETUP.md) · [Source gallery](docs/GALLERY.md) · [CSS conventions](docs/CSS-CONVENTIONS.md) · [Ecosystem](docs/ECOSYSTEM.md) · [Agent rules](ALL.md)
+
 ---
 
-## 1. Overview
+## Overview
 
-`@ai.all/ui` is an autonomous UI kit and pattern catalog designed to work both **completely stand-alone** and as an integrated part of the **AI-ALL + DS7** ecosystem.
+`@ai.all/ui` is an autonomous design system and pattern catalog. It works stand-alone or alongside AI.ALL and DS7.
 
 - **Monochrome Slate Core:** Clean black-and-white visual baseline out of the box. Zero domain-specific colors.
 - **Tokens-First:** Every component consumes semantic CSS custom properties (`--color-ink`, `--color-paper`, `--color-brand`, `--color-line`).
@@ -28,39 +35,22 @@ npx ui init
 
 ---
 
-## 2. Architecture & Ecosystem Integration
+## Integrations
 
 Site setup, theme and the recommended configuration: [docs/SITE-SETUP.md](docs/SITE-SETUP.md).
 
-The `@ai.all` ecosystem is organized into three cooperating layers:
+<!-- ecosystem:begin -->
+### Product boundaries
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                      @ai.all/aiall (Core Sync Engine)                  │
-│  - Master instruction coordinator: aiall sync, aiall check             │
-│  - Agent entrypoints: AGENTS.md, CLAUDE.md, GEMINI.md                  │
-│  - Pack registry via .ai/aiall.json                                    │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-               ┌────────────────────┴────────────────────┐
-               ▼                                         ▼
-┌──────────────────────────────┐          ┌──────────────────────────────┐
-│     @ai.all/ds7 (Standards)  │          │      @ai.all/ui (UI Kit)     │
-│  - Architecture & Quality    │          │  - Neutral Monochrome Tokens │
-│  - 5 Gates: check & guard    │          │  - 25 Vue 3 components       │
-│  - SITE-GRAPH & Layout rules │          │  - Living Brandbook /ui      │
-│  - Static Audits (SEO/a11y)  │          │  - UI Validator (ui check)   │
-└──────────────┬───────────────┘          └──────────────┬───────────────┘
-               │                                         │
-               └────────────────────┬────────────────────┘
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                   Target Web Project (Nuxt 4 / Vue 3)                  │
-│  1. .ai/aiall.json: registers both packs (ds7 + ui)                    │
-│  2. theme.css: overrides brand variables on top of theme-base.css      │
-│  3. app/components/ui/: optional local component overrides   │
-└────────────────────────────────────────────────────────────────────────┘
-```
+| Product | Responsibility | Release status |
+| --- | --- | --- |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. | Published on npm `latest` |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | Framework-independent web standards, architecture guidance, templates, and quality checks. | Published on npm `latest` |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. | Pre-release on npm `next` |
+| [DS](https://github.com/ai-all-ai/ds) (`@ai.all/ds`, not published) | Planned production build and optimization engine; not yet published or supported as an installable package. | In development; not published |
+
+See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
+<!-- ecosystem:end -->
 
 ### Nuxt 4
 
@@ -99,6 +89,10 @@ component sheet. `css: false` skips automatic global CSS and leaves scoped
 component styles attached. Remove older manual imports of the package's
 `tokens/*.css` from project CSS when using the module foundation. Legacy raw
 SFC imports remain supported. Use one delivery path for each component.
+
+Vue 3.5 or newer is a required peer for component exports. Nuxt 4 is an optional
+peer used only by the Nuxt module; `sharp` is optional and is needed only for
+media operations that process raster images.
 
 ### Vue 3 with Vite or Node SSR
 
@@ -151,15 +145,16 @@ precompresses static assets. Enable compression for SSR HTML at the host or
 reverse proxy. The package leaves the host's caching and compression settings
 under project control.
 
-### AI-ALL and DS7
+### AI.ALL and DS7
 
-Install and initialize these integrations when the project uses them. If
-`.ai/aiall.json` exists with a `packs` array, `npx ui init` registers the UI pack.
-Run `npx aiall sync` and `npx aiall check` after initialization or migration.
+UI has no runtime dependency on AI.ALL or DS7. If `.ai/aiall.json` exists with a
+`packs` array, `npx ui init` registers the optional UI pack. DS7's current Nuxt
+initializer uses UI for its components, styles and Brandbook. Run `npx aiall
+sync` and `npx aiall check` after initialization or migration.
 
 ---
 
-## 3. Built-In Quality Gates (`ui check`)
+## Quality checks
 
 `@ai.all/ui` contains its own multi-gate validator:
 
@@ -180,7 +175,7 @@ npx @ai.all/ui check --strict # Fails with exit code 1 on violations
 
 ---
 
-## 4. Commands Reference
+## Commands
 
 | Command                          | Description                                                                        |
 | -------------------------------- | ---------------------------------------------------------------------------------- |
@@ -223,7 +218,7 @@ transaction.
 
 ---
 
-## 5. Included Core Components
+## Components
 
 Every component is self-contained: it uses only the tokens above, takes its texts as props and imports nothing from a project.
 
@@ -248,7 +243,7 @@ use the same height for their width.
 - **Organisms:** `UiCardGrid`, `UiModal`, `UiLightbox`
 - **Tools:** `UiDevTools` (layout grid, baseline rhythm, outlines, viewport size and a visual a11y/SEO check, in development)
 
-## 6. Local Demo
+## Development
 
 ```bash
 npm install
@@ -262,11 +257,12 @@ runs the build automatically. `npm run verify` installs the packed archive in
 clean consumers and checks Nuxt SSR, Vue/Vite, TypeScript and lazy loading.
 Run `npx playwright install chromium` before local browser verification. The
 release workflow runs the same check before publishing the version in the Git tag.
-See [PERFORMANCE.md](PERFORMANCE.md) for measurements and reproduction commands.
+For a local Lighthouse and asset-size record, run
+`npm run benchmark -- <url> <output.json>`; see [`scripts/benchmark.mjs`](scripts/benchmark.mjs).
 
 ---
 
-## 7. Developer Tools and Shortcuts
+## Developer tools
 
 Put `<UiDevTools />` once in `app.vue` or the default layout: the tools then work on every page of the site. The `/ui` brandbook has a **Dev tools** tab with a switch for each, and the top bar has the grid and the detail level.
 
@@ -295,7 +291,7 @@ Put `<UiDevTools />` once in `app.vue` or the default layout: the tools then wor
 | `+` / `-` / `0`               | lightbox                        | Zoom in / out / fit                              |
 | `Tab` / `Shift` + `Tab`       | everywhere                      | Moves focus; a 2 px ring shows where it is       |
 
-## Project brandbook sections
+## Adding project brandbook sections
 
 To add a project section, import `@ai.all/ui/templates/ui.vue` in the project's
 `app/pages/ui.vue`. Pass an array of `{ id, name }` as `sections` and supply a
@@ -304,9 +300,9 @@ an existing tab. The component keeps the package tabs and uses `?tab=<id>`
 for direct links to project sections. Keep the wrapper and slot content in
 the project so updating the package also updates the built-in tabs.
 
-## 7. Source gallery (dev only)
+## Source gallery
 
-A tool inside the brandbook for the source images of a site: browse them, process and replace the originals. It is a Nuxt layer of this package, served on the development server only.
+A development-only tool at `/ui/ds` for browsing and processing a site's local source images. It does not read from `public/` or replace the site's production image pipeline.
 
 **Turn it on** in the site's `nuxt.config.ts` (or in the ui app, as this repository does):
 
@@ -314,32 +310,8 @@ A tool inside the brandbook for the source images of a site: browse them, proces
 aiallUi: { gallery: { folder: 'ds', git: 'ignore' } }
 ```
 
-- **Which folder the gallery reads:** only the folder named in `folder`, relative to the site's project root (default `ds`, that is `<project>/ds/`). To change it, set `aiallUi.gallery.folder` in `nuxt.config.ts` and restart the dev server. Files are read from there, never from `public/`.
-- `git`: `'ignore'` (default) adds `/ds/` to the site's `.gitignore` once, so large originals stay out of the repository; `'track'` leaves git alone.
+The gallery reads only the configured local source folder. Processing requires the optional `sharp` peer; files are changed only after an explicit apply, move, or delete action. See the [gallery guide](docs/GALLERY.md) for configuration, safety behavior, and limitations.
 
-**Where it is:** `/ui/ds`, linked from the brandbook header (`← Brandbook`) and from the page itself. The full guide is in [docs/GALLERY.md](docs/GALLERY.md).
-
-**What you can do**
-
-- **Browse:** folders as segments (All or one folder), search by name, Name or Path labels to copy, 4 or 7 images per row, light or dark background.
-- **Select:** a circle on each card, Shift selects a range, Select all and Clear.
-- **Copy:** the names or paths of the selection, to paste into code or a message.
-- **View:** click a picture for a full-size viewer.
-- **Process** (`sharp` needed, an optional peer): Trim margins (remove flat borders), Remove background (only the flat colour connected to the edge; set the tolerance first), Optimise (WebP or JPEG at the chosen quality).
-- **Move** the selected files to another folder, or **Delete** them.
-- **Apply:** a processed result replaces the original; the original is kept in `_backup/`. A result can be discarded instead.
-
-**Safety**
-
-- Paths are checked: a name cannot climb out of the source folder, and only image files are served.
-- The API and the image routes answer 404 in production; the page is marked `noindex`.
-- Nothing is changed in the source folder until you apply a result or move/delete a file.
-
-**Limits**
-
-- Background removal works on a flat, single-colour background; it is not a cut-out tool for photos with busy backgrounds.
-- Processing needs `sharp` installed in the site (`npm i -D sharp`); without it the gallery still browses and copies.
-
-## 8. License
+## License
 
 MIT. Author: Igor Orlov.
