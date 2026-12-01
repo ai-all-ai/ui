@@ -38,3 +38,4 @@
 
 6. **Developer Tools:**
    `<UiDevTools />` goes once in `app.vue` or the default layout and covers the whole site: layout grid (`Alt+G`), baseline rhythm (`Alt+R`), outlines (`Alt+O`), viewport size (`Alt+S`) and a visual a11y/SEO check (`Alt+A`). The `/ui` Dev tools tab switches each one. Site setting `runtimeConfig.public.uiDevTools`: `dev` (default), `always` or `off`; env `NUXT_PUBLIC_UI_DEV_TOOLS`. Layout tokens: `--content-width`, `--page-gutter`, `--grid-gutter`, `--grid-edge`, `--rhythm-step`.
+   The source gallery at `/ui/ds` is a development-only media workflow, not a production image pipeline. Read `node_modules/@ai.all/ui/docs/GALLERY.md` before configuring or changing it.

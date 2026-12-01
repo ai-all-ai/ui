@@ -43,6 +43,10 @@ test('@ai.all/ui init scaffolds theme-base.css, pages/ui.vue and aiall-pack.json
   const pack = JSON.parse(fs.readFileSync(path.join(tmp, 'ui', 'aiall-pack.json'), 'utf8'));
   for (const d of pack.directives)
     assert.ok(fs.existsSync(path.join(tmp, d.doc)), `${d.doc} exists`);
+  assert.match(
+    fs.readFileSync(path.join(ROOT, 'ALL.md'), 'utf8'),
+    /node_modules\/@ai\.all\/ui\/docs\/GALLERY\.md/,
+  );
 
   fs.rmSync(tmp, { recursive: true, force: true });
 });

@@ -44,7 +44,14 @@ function put(cwd, file, content) {
 function fixture(name, deps) {
   const cwd = join(work, name);
   put(cwd, 'package.json', JSON.stringify({ private: true, type: 'module', dependencies: deps }));
-  run(cwd, [...npm, 'install', '--no-audit', '--no-fund', '--prefer-offline']);
+  run(cwd, [
+    ...npm,
+    'install',
+    '--no-audit',
+    '--no-fund',
+    '--prefer-offline',
+    '--include=optional',
+  ]);
   return cwd;
 }
 
@@ -164,7 +171,14 @@ const custom =
   ':root { --color-brand: #123456; --ui-button-background: #123456; --ui-test-brand: supported; }\n';
 const read = (cwd, file) => readFileSync(join(cwd, file), 'utf8');
 const ui = (cwd, ...args) => run(cwd, [process.execPath, local('ui.js'), ...args]);
-const ecosystem = { '@ai.all/aiall': '1.0.0', '@ai.all/ds7': '2.6.0' };
+const packageRef = (environment, fallback) => {
+  const value = process.env[environment];
+  return value ? `file:${resolve(value)}` : fallback;
+};
+const ecosystem = {
+  '@ai.all/aiall': packageRef('AIALL_TARBALL', '1.0.0'),
+  '@ai.all/ds7': packageRef('DS7_TARBALL', '2.10.0'),
+};
 
 try {
   console.log(`Package fixtures and screenshots: ${work}`);

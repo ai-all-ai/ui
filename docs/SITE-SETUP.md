@@ -75,9 +75,10 @@ Rules that keep the theme clean:
 
 ## 5. Keep the page small
 
-- Nuxt: nothing to do. The production build tree-shakes unused components and minifies the CSS and JS.
-- Vite: import only the components the page uses. The component JavaScript in the package is already minified (36 KB before gzip for the whole kit).
-- Do not import `UiDevTools` or the brandbook into production code. The module keeps them out by default.
+- Use one module entry and one CSS delivery mode; remove older manual imports of package tokens when the module foundation is enabled.
+- In Vite, import only the components the page uses. Choose `styles.css` for simplicity or modular styles when the output measurement justifies it.
+- Keep the Brandbook and developer overlays disabled in production unless the site explicitly needs them.
+- Bundle size depends on the consumer's imports and build. Measure the generated site instead of relying on fixed package-size claims.
 
 ## 6. Check before you ship
 
@@ -98,15 +99,6 @@ npx ui rollback    # if the update was wrong
 ```
 
 Changes made in the site's own files are kept. The package never overwrites a file the site has changed.
-
-## Proposed, not done yet
-
-These changes would shrink the package and make the setup simpler. None of them is in the package yet.
-
-- **Fewer files in `dist/`.** The build writes 117 files: 26 ESM files in `components/`, 25 wrappers in `styled/`, 27 CSS files in `styles/`, plus the index, runtime and gallery files. The proposal is to ship only the ESM components and `styles.css` by default, and to keep `styled/` and per-component CSS as an option. That cuts the default output to about 30 files without changing what a site imports.
-- **Dark-background tokens.** A shared set of tokens for dark surfaces, so the `-on-dark` variants stop repeating the same overrides in each component.
-- **Repeated CSS.** The focus ring and other rules that repeat in many components move into `tokens/base.css`, after each case is checked in a browser.
-- **Reduced motion.** The seven copies of the `prefers-reduced-motion` rule stay in their components until the owner decides on a single global rule, because a global rule changes motion across the whole site.
 
 ## Checklist for a new site
 

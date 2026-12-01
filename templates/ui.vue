@@ -2605,7 +2605,7 @@ const icons = [
             @focusout="hlOff"
           >
             <div class="sample">
-              <form onsubmit="return false" aria-label="Book a visit">
+              <form onsubmit="return false;" aria-label="Book a visit">
                 <fieldset>
                   <legend>Book a visit</legend>
                   <p>
@@ -3326,8 +3326,7 @@ const icons = [
         </p>
         <p v-if="!gridOn" class="note">
           The tools are off in this environment: <code>uiDevTools</code> is
-          <code>{{ gridMode }}</code
-          >. Set it to <code>always</code> to use them here.
+          <code>{{ gridMode }}</code>. Set it to <code>always</code> to use them here.
         </p>
       </section>
 
@@ -3437,13 +3436,11 @@ const icons = [
                       :style="{ backgroundColor: row.baseColor }"
                       aria-hidden="true"
                     />
-                    <code v-if="row.base">{{ row.base }}</code
-                    ><span v-else>—</span>
+                    <code v-if="row.base">{{ row.base }}</code><span v-else>—</span>
                   </div>
                 </td>
                 <td v-if="themeSource">
-                  <code v-if="row.project">{{ row.project }}</code
-                  ><span v-else>Inherited</span>
+                  <code v-if="row.project">{{ row.project }}</code><span v-else>Inherited</span>
                 </td>
                 <td>
                   <div class="token-value">
@@ -3453,8 +3450,7 @@ const icons = [
                       :style="{ backgroundColor: row.liveColor }"
                       aria-hidden="true"
                     />
-                    <code v-if="row.live">{{ row.live }}</code
-                    ><span v-else>—</span>
+                    <code v-if="row.live">{{ row.live }}</code><span v-else>—</span>
                   </div>
                 </td>
               </tr>
