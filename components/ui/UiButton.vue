@@ -6,14 +6,7 @@ withDefaults(
   defineProps<{
     href?: string;
     variant?:
-      | 'primary'
-      | 'secondary'
-      | 'bright'
-      | 'light'
-      | 'outline'
-      | 'ghost'
-      | 'transparent'
-      | 'link';
+      'primary' | 'secondary' | 'bright' | 'light' | 'outline' | 'ghost' | 'transparent' | 'link';
     size?: 'small' | 'md' | 'big';
     onDark?: boolean;
     block?: boolean;
