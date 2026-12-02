@@ -19,7 +19,7 @@ npx playwright install chromium
 npm run verify       # formatting, unit tests, quality gates and packed-package integration
 ```
 
-The package runtime and CLI support Node 18+. The full build and packed-package integration follow the locked Nuxt engine, currently Node 22.22.3+. CI runs the CLI tests on Linux and macOS with Node 18, 20, 22 and 24 and on Windows with Node 22, and verifies the packed archive in independent Nuxt and Vite applications on Node 24 (`.github/workflows/ci.yml`). Keep `bin/` and `test/` to APIs that Node 18 has: for example no `import.meta.resolve`, `import.meta.dirname` or `Object.groupBy`.
+The package runtime and CLI support Node 18+. The full build and packed-package integration follow the locked Nuxt engine, currently Node 22.22.3+. CI runs the CLI tests on Linux with Node 18, 20, 22 and 24, plus Node 22 on macOS and Windows, for `main` and stable `v*` tags; it verifies the packed archive in independent Nuxt and Vite applications on Node 24 (`.github/workflows/ci.yml`). Keep `bin/` and `test/` to APIs that Node 18 has: for example no `import.meta.resolve`, `import.meta.dirname` or `Object.groupBy`.
 
 ## Rules
 
@@ -34,4 +34,4 @@ The package runtime and CLI support Node 18+. The full build and packed-package 
 
 1. Move the `Unreleased` lines under a new version heading and set the same version in `package.json` and `aiall-pack.json`.
 2. `npm run release:check` (clean tree, CHANGELOG section, version not yet on npm, tests).
-3. `git tag -a vX.Y.Z -m "Release X.Y.Z"` and push the branch and the tag. The release workflow creates the GitHub release from the CHANGELOG section and publishes to npm (`next` for pre-releases).
+3. Use a final stable `X.Y.Z` version only. The release workflow rejects prerelease tags, verifies the package even if npm already has the version, and publishes new versions to npm `latest`. Push the commit and `vX.Y.Z` tag to create the GitHub Release and publish the package.

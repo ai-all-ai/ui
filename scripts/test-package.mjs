@@ -44,14 +44,7 @@ function put(cwd, file, content) {
 function fixture(name, deps) {
   const cwd = join(work, name);
   put(cwd, 'package.json', JSON.stringify({ private: true, type: 'module', dependencies: deps }));
-  run(cwd, [
-    ...npm,
-    'install',
-    '--no-audit',
-    '--no-fund',
-    '--prefer-offline',
-    '--include=optional',
-  ]);
+  run(cwd, [...npm, 'install', '--no-audit', '--no-fund', '--include=optional']);
   return cwd;
 }
 
