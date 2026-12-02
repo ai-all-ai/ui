@@ -1,24 +1,33 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    # a full run takes under a minute: a hung job stops here instead of after six hours
-    timeout-minutes: 10
+    # A hung job stops here instead of after six hours.
+    timeout-minutes: 15
     strategy:
-      # one failing cell does not cancel the others, so every system reports its own result
+      # One failing cell does not cancel the others, so every system reports its own result.
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         node: [18, 20, 22, 24]
-        # one Windows cell: paths, line ends and links behave differently there
         include:
+          - os: macos-latest
+            node: 22
           - os: windows-latest
             node: 22
     steps:

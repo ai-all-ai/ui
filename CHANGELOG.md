@@ -4,6 +4,12 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+### Changed
+
+- Promote `@ai.all/ui` to stable `0.4.0` on npm `latest` with all `0.4.0-beta.x` features, gallery, DevTools, tokens, and tests verified.
+
 ## [0.4.0-beta.4] - 2026-12-02
 
 ### Added
