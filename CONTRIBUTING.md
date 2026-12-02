@@ -19,7 +19,7 @@ npx playwright install chromium
 npm run verify       # formatting, unit tests, quality gates and packed-package integration
 ```
 
-The package runtime and CLI support Node 18+. The full build and packed-package integration follow the locked Nuxt engine, currently Node 22.22.3+. CI runs the CLI tests on Linux with Node 18, 20, 22 and 24, plus Node 22 on macOS and Windows, for `main` and stable `v*` tags; it verifies the packed archive in independent Nuxt and Vite applications on Node 24 (`.github/workflows/ci.yml`). Keep `bin/` and `test/` to APIs that Node 18 has: for example no `import.meta.resolve`, `import.meta.dirname` or `Object.groupBy`.
+The package runtime and CLI support Node 18+. The full build and packed-package integration follow the locked Nuxt engine, currently Node 22.22.3+. CI runs the CLI tests on Linux with Node 18, 20, 22 and 24, plus Node 22 on Windows, for `main` and stable `v*` tags; it verifies the packed archive in independent Nuxt and Vite applications on Node 24. Run the workflow manually to include the optional macOS Node 22 check (`.github/workflows/ci.yml`). Keep `bin/` and `test/` to APIs that Node 18 has: for example no `import.meta.resolve`, `import.meta.dirname` or `Object.groupBy`.
 
 ## Rules
 
