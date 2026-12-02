@@ -4,11 +4,17 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
+### Changed
+
+- Declare the UI components, tokens, Brandbook, Media Engine, and Nuxt module as stable public APIs for production use.
+
 ## [0.4.0] - 2026-12-02
 
 ### Changed
 
-- Promote `@ai.all/ui` to stable `0.4.0` on npm `latest` with all `0.4.0-beta.x` features, gallery, DevTools, tokens, and tests verified.
+- The planned `0.4.0` npm release was not published and is superseded by stable `1.0.0`.
 
 ## [0.4.0-beta.4] - 2026-12-02
 
