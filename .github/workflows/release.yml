@@ -20,12 +20,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
 
-      - name: Check the tag matches package.json
+      - name: Check the stable tag matches package.json
         run: |
+          if [[ "$TAG" == *-* ]]; then
+            echo "Only final stable releases are allowed: $TAG" >&2
+            exit 1
+          fi
           version="${TAG#v}"
           package_version="$(node -p "require('./package.json').version")"
           if [[ "$version" != "$package_version" ]]; then
@@ -45,13 +49,11 @@ jobs:
 
       - name: Create or update the release
         run: |
-          prerelease=""
-          [[ "$TAG" == *-* ]] && prerelease="--prerelease"
           title="UI $TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" $prerelease
+            gh release edit "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $prerelease
+            gh release create "$TAG" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
           fi
 
   npm:
@@ -62,28 +64,23 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Skip a version already on npm (published by hand)
+      - name: Detect an already published version
         id: published
         run: |
           if npm view "@ai.all/ui@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
             echo "already on npm: nothing to publish"; echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.published.outputs.skip != 'true'
-        run: npm install --no-audit --no-fund
-      - if: steps.published.outputs.skip != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.published.outputs.skip != 'true'
-        run: npm run verify
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
       - name: Publish with provenance
         if: steps.published.outputs.skip != 'true'
         run: |
-          tag=latest
-          [[ "$GITHUB_REF_NAME" == *-* ]] && tag=next
-          npm publish --provenance --access public --tag "$tag"
+          npm publish --provenance --access public --tag latest
