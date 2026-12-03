@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
   &::backdrop {
     background: var(--color-dim);
   }
-  .stage {
+  & > .stage {
     display: grid;
     width: 100%;
     height: 100%;
@@ -159,16 +159,16 @@ onBeforeUnmount(() => {
     place-items: center;
   }
 }
-.stage.-fit img {
+.lightbox > .stage.-fit > img {
   max-width: 92vw;
   max-height: 84dvh;
   object-fit: contain;
 }
-.stage img {
+.lightbox > .stage > img {
   max-width: none;
 }
 .lightbox {
-  .bar {
+  & > .bar {
     position: fixed;
     bottom: var(--space-4);
     left: 50%;
@@ -181,8 +181,8 @@ onBeforeUnmount(() => {
     color: var(--color-ink);
     transform: translateX(-50%);
   }
-  .btn,
-  .close {
+  & > .bar > .btn,
+  & > .close {
     display: grid;
     min-width: 2.25rem;
     height: 2.25rem;
@@ -197,17 +197,17 @@ onBeforeUnmount(() => {
     cursor: pointer;
   }
 }
-.btn:hover,
-.btn[aria-pressed='true'] {
+.lightbox > .bar > .btn:hover,
+.lightbox > .bar > .btn[aria-pressed='true'] {
   background: var(--color-accent-soft);
 }
 .lightbox {
-  .value {
+  & > .bar > .value {
     min-width: 3.5rem;
     font-size: var(--text-sm);
     text-align: center;
   }
-  .close {
+  & > .close {
     position: fixed;
     top: var(--space-4);
     right: var(--space-4);
@@ -216,8 +216,8 @@ onBeforeUnmount(() => {
     font-size: var(--text-2xl);
   }
 }
-.btn:focus-visible,
-.close:focus-visible {
+.lightbox > .bar > .btn:focus-visible,
+.lightbox > .close:focus-visible {
   outline: 2px solid var(--color-brand-contrast);
   outline-offset: 2px;
 }

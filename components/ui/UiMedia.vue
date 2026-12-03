@@ -36,12 +36,12 @@ withDefaults(
   &.-round {
     border-radius: var(--radius-lg);
   }
-  .img {
+  & > .img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .empty {
+  & > .empty {
     display: grid;
     width: 100%;
     height: 100%;
@@ -49,7 +49,7 @@ withDefaults(
     color: var(--color-ink-400);
   }
 }
-.empty svg {
+.media > .empty > svg {
   width: 2.5rem;
   height: 2.5rem;
   fill: none;

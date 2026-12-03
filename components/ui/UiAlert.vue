@@ -30,11 +30,11 @@ withDefaults(defineProps<{ tone?: 'info' | 'success' | 'warning' | 'danger'; tit
   font-size: var(--text-sm);
 }
 .alert {
-  .title {
+  & > .title {
     margin: 0;
     font-weight: 700;
   }
-  .body {
+  & > .body {
     margin: 0;
     color: var(--color-ink-700);
   }

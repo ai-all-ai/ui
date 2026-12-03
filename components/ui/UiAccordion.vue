@@ -51,19 +51,19 @@ const onToggle = (e: Event) => {
   display: grid;
   gap: var(--space-2);
 
-  .item {
+  & > .item {
     margin: 0;
     padding: 0;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
 
-    &[open] .chev {
+    &[open] > .q > .chev {
       transform: rotate(180deg);
     }
   }
 
-  .q {
+  & > .item > .q {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -85,7 +85,7 @@ const onToggle = (e: Event) => {
     }
   }
 
-  .chev {
+  & > .item > .q > .chev {
     flex: none;
     width: 1.1rem;
     height: 1.1rem;
@@ -95,7 +95,7 @@ const onToggle = (e: Event) => {
     transition: transform 180ms ease;
   }
 
-  .a {
+  & > .item > .a {
     margin: 0;
     padding: 0 var(--space-6) var(--space-4);
     color: var(--color-ink-600);
@@ -105,38 +105,38 @@ const onToggle = (e: Event) => {
   &.-plain {
     gap: 0;
 
-    .item {
+    & > .item {
       border: 0;
       border-bottom: 1px solid var(--color-line);
       border-radius: 0;
       background: none;
     }
 
-    .q {
+    & > .item > .q {
       padding: var(--space-3) 0;
     }
 
-    .a {
+    & > .item > .a {
       padding: 0 0 var(--space-3);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .chev {
+    & > .item > .q > .chev {
       transition: none;
     }
   }
 
-  &.-accent .item[open] {
+  &.-accent > .item[open] {
     overflow: hidden;
     border-color: var(--color-brand);
 
-    .q {
+    & > .q {
       background: var(--color-brand);
       color: var(--color-brand-contrast);
     }
 
-    .a {
+    & > .a {
       padding-top: var(--space-4);
     }
   }

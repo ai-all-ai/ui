@@ -24,14 +24,14 @@ const model = defineModel<boolean>({ default: false });
   cursor: pointer;
 }
 .check {
-  .input {
+  & > .input {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: 0;
     opacity: 0;
   }
-  .box {
+  & > .box {
     display: grid;
     flex: none;
     place-items: center;
@@ -42,16 +42,16 @@ const model = defineModel<boolean>({ default: false });
     background: var(--color-surface);
   }
 }
-.input:focus-visible + .box {
+.check > .input:focus-visible + .box {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .check {
-  &.-checked .box {
+  &.-checked > .box {
     border-color: var(--color-brand);
     background: var(--color-brand);
   }
-  &.-checked .box::after {
+  &.-checked > .box::after {
     content: '';
     width: 0.35rem;
     height: 0.65rem;

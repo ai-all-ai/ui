@@ -89,13 +89,13 @@ const go = (index: number) => {
   gap: var(--space-4);
 }
 .slider-nav {
-  .dots,
-  .arrows {
+  & > .dots,
+  & > .arrows {
     display: flex;
     align-items: center;
     gap: var(--space-2);
   }
-  .dot {
+  & > .dots > .dot {
     width: 0.6rem;
     height: 0.6rem;
     padding: 0;
@@ -108,12 +108,12 @@ const go = (index: number) => {
       background-color 180ms ease;
   }
 }
-.dot.-active {
+.slider-nav > .dots > .dot.-active {
   width: 1.6rem;
   background: var(--color-brand);
 }
 .slider-nav {
-  &.-numbered .dot {
+  &.-numbered > .dots > .dot {
     display: grid;
     width: 2rem;
     height: 2rem;
@@ -124,12 +124,12 @@ const go = (index: number) => {
     font-size: var(--text-sm);
     font-weight: 600;
   }
-  &.-numbered .dot.-active {
+  &.-numbered > .dots > .dot.-active {
     border-color: var(--color-brand);
     background: var(--color-brand);
     color: var(--color-brand-contrast);
   }
-  .arrow {
+  & > .arrows > .arrow {
     display: grid;
     width: 2.5rem;
     height: 2.5rem;
@@ -142,70 +142,71 @@ const go = (index: number) => {
     cursor: pointer;
   }
 }
-.arrow:hover:not(:disabled),
-.slider-nav.-hover .arrow:last-child {
+.slider-nav > .arrows > .arrow:hover:not(:disabled),
+.slider-nav.-hover > .arrows > .arrow:last-child {
   border-color: var(--color-ink);
   background: var(--color-accent-soft);
 }
-.arrow:disabled {
+.slider-nav > .arrows > .arrow:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.arrow svg {
+.slider-nav > .arrows > .arrow > svg {
   width: 1.1rem;
   height: 1.1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
 }
-.dot:focus-visible,
-.arrow:focus-visible,
-.slider-nav.-focus .arrow:last-child {
+.slider-nav > .dots > .dot:focus-visible,
+.slider-nav > .arrows > .arrow:focus-visible,
+.slider-nav.-focus > .arrows > .arrow:last-child {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .slider-nav {
-  &.-small .arrow {
+  &.-small > .arrows > .arrow {
     width: 2rem;
     height: 2rem;
   }
-  &.-small.-numbered .dot {
+  &.-small.-numbered > .dots > .dot {
     width: 1.6rem;
     height: 1.6rem;
     font-size: var(--text-xs);
   }
-  &.-on-dark .dot {
+  &.-on-dark > .dots > .dot {
     background: var(--color-inverse-line);
   }
-  &.-on-dark .dot.-active {
+  &.-on-dark > .dots > .dot.-active {
     background: var(--color-inverse-ink);
   }
-  &.-on-dark.-numbered .dot {
+  &.-on-dark.-numbered > .dots > .dot {
     border-color: var(--color-inverse-line);
     background: transparent;
     color: var(--color-inverse-ink);
   }
-  &.-on-dark.-numbered .dot.-active {
+  &.-on-dark.-numbered > .dots > .dot.-active {
     background: var(--color-inverse-ink);
     color: var(--color-inverse);
   }
-  &.-on-dark .arrow {
+  &.-on-dark > .arrows > .arrow {
     border-color: var(--color-inverse-line);
     background: transparent;
     color: var(--color-inverse-ink);
   }
-  &.-on-dark .arrow:hover:not(:disabled),
-  &.-on-dark.-hover .arrow:last-child {
+  &.-on-dark > .arrows > .arrow:hover:not(:disabled),
+  &.-on-dark.-hover > .arrows > .arrow:last-child {
     border-color: var(--color-inverse-ink);
     background: var(--color-inverse-soft);
   }
 }
-.slider-nav.-on-dark :is(.dot, .arrow):focus-visible,
-.slider-nav.-on-dark.-focus .arrow:last-child {
+.slider-nav.-on-dark > .dots > .dot:focus-visible,
+.slider-nav.-on-dark > .arrows > .arrow:focus-visible,
+.slider-nav.-on-dark.-focus > .arrows > .arrow:last-child {
   outline-color: var(--color-inverse-ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  .dot {
+  .slider-nav > .dots > .dot {
     transition: none;
   }
 }

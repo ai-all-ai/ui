@@ -1126,7 +1126,7 @@ const catalog: Entry[] = [
     level: 'organism',
     component: 'UiCardGrid',
     classes: 'cards, -cols-3, -cols-4',
-    description: 'Equal columns of cards that collapse on tablets and phones.',
+    description: 'Equal columns of cards that adapt to their available width.',
     usage: '<UiCardGrid :columns="3">…cards…</UiCardGrid>',
   },
   {

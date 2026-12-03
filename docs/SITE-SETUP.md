@@ -100,6 +100,10 @@ npx ui rollback    # if the update was wrong
 
 Changes made in the site's own files are kept. The package never overwrites a file the site has changed.
 
+### Upgrading from 0.4.0-beta
+
+Version 1.0.0 wraps the list of `UiCardGrid` and `UiTimeline` in a frame element so the layout follows the container width. After `npm i @ai.all/ui@latest`, check the site's own CSS for selectors that target `.cards` or `.tline` as direct children of a block, and any `class` or `id` passed to these components (they now apply to the list). `npx ui check` and the page's visual check show the difference. The full list is in the CHANGELOG under 1.0.0, Upgrade notes.
+
 ## Checklist for a new site
 
 1. `npm i @ai.all/ui`.

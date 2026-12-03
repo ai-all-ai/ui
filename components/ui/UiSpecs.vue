@@ -20,7 +20,7 @@ defineProps<{ items: { value: string; label: string }[] }>();
   margin: 0;
 }
 .specs {
-  .item {
+  & > .item {
     display: grid;
     gap: var(--space-1);
     min-width: 7rem;
@@ -29,13 +29,13 @@ defineProps<{ items: { value: string; label: string }[] }>();
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
-  .label {
+  & > .item > .label {
     order: 2;
     color: var(--color-ink-500);
     font-size: var(--text-xs);
     font-weight: 400;
   }
-  .value {
+  & > .item > .value {
     margin: 0;
     color: var(--color-ink);
     font-size: var(--text-lead);

@@ -114,6 +114,49 @@ test('@ai.all/ui check fails on a token the theme does not declare', () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+test('@ai.all/ui check recognizes tokens declared by the project theme', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-theme-tokens-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const cssDir = path.join(tmp, 'app', 'assets', 'css');
+  const componentDir = path.join(tmp, 'app', 'components', 'ui');
+  fs.mkdirSync(cssDir, { recursive: true });
+  fs.mkdirSync(componentDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(cssDir, 'theme.css'),
+    ':root { --color-forest: #123456; --white-rgb: 255, 255, 255; }\n',
+  );
+  fs.writeFileSync(
+    path.join(componentDir, 'UiBox.vue'),
+    '<script setup lang="ts"></script>\n<template><div class="box" /></template>\n<style scoped>\n.box { color: var(--color-forest); background: rgb(var(--white-rgb)); }\n</style>\n',
+  );
+
+  const r = cp.spawnSync(process.execPath, [CLI, 'check', '--strict'], {
+    cwd: tmp,
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Known Tokens: Every/);
+  assert.match(r.stdout, /Token Discipline: Clean/);
+});
+
+test('@ai.all/ui check still rejects literal rgb colors', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-rgb-colors-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'app', 'components', 'ui');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'UiBox.vue'),
+    '<script setup lang="ts"></script>\n<template><div class="box" /></template>\n<style scoped>\n.box { color: rgb(1, 2, 3); }\n</style>\n',
+  );
+
+  const r = cp.spawnSync(process.execPath, [CLI, 'check', '--strict'], {
+    cwd: tmp,
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /Token Discipline: 1 raw color violation/);
+});
+
 test('@ai.all/ui components import nothing from a project', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'components', 'ui'))) {
     const text = fs.readFileSync(path.join(ROOT, 'components', 'ui', f), 'utf8');

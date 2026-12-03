@@ -25,6 +25,7 @@ defineProps<{ steps: string[]; current: number; label: string }>();
 
 <style scoped>
 .stepper {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -35,7 +36,7 @@ defineProps<{ steps: string[]; current: number; label: string }>();
   scrollbar-width: none;
 }
 .stepper {
-  .step {
+  & > .step {
     display: flex;
     flex: none;
     align-items: center;
@@ -47,7 +48,7 @@ defineProps<{ steps: string[]; current: number; label: string }>();
     font-size: var(--text-sm);
   }
 }
-.step + .step::before {
+.stepper > .step + .step::before {
   content: '';
   width: 1.5rem;
   height: 1px;
@@ -55,7 +56,7 @@ defineProps<{ steps: string[]; current: number; label: string }>();
   background: var(--color-line-strong);
 }
 .stepper {
-  .num {
+  & > .step > .num {
     display: grid;
     place-items: center;
     width: 1.9rem;
@@ -66,29 +67,29 @@ defineProps<{ steps: string[]; current: number; label: string }>();
     font-weight: 600;
   }
 }
-.num svg {
+.stepper > .step > .num > svg {
   width: 1rem;
   height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
 }
-.step.-done .num {
+.stepper > .step.-done > .num {
   border-color: var(--color-brand);
   color: var(--color-brand);
 }
-.step[aria-current='step'] {
+.stepper > .step[aria-current='step'] {
   background: var(--color-accent-soft);
   color: var(--color-ink);
   font-weight: 600;
 }
-.step[aria-current='step'] .num {
+.stepper > .step[aria-current='step'] > .num {
   border-color: var(--color-brand);
   background: var(--color-brand);
   color: var(--color-brand-contrast);
 }
-@media (max-width: 480px) {
-  .step:not([aria-current='step']) .label {
+@container (width < 30rem) {
+  .stepper > .step:not([aria-current='step']) > .label {
     display: none;
   }
 }

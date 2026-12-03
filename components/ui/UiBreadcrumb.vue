@@ -29,9 +29,7 @@ withDefaults(
 
 <style scoped>
 .crumbs {
-  --crumbs-ink: var(--color-ink);
-  --crumbs-muted: var(--color-ink-500);
-  color: var(--crumbs-muted);
+  color: var(--crumbs-muted, var(--color-ink-500));
   font-size: var(--text-sm);
 
   &.-on-dark {
@@ -52,7 +50,7 @@ withDefaults(
     }
   }
 
-  .list {
+  & > .list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -62,17 +60,17 @@ withDefaults(
     list-style: none;
   }
 
-  .item {
+  & > .list > .item {
     margin: 0;
   }
 
-  .item + .item::before {
+  & > .list > .item + .item::before {
     content: '/';
     margin-right: var(--space-2);
   }
 
-  .link {
-    color: var(--crumbs-ink);
+  & > .list > .item > .link {
+    color: var(--crumbs-ink, var(--color-ink));
     text-decoration: underline;
     text-underline-offset: 0.2em;
 

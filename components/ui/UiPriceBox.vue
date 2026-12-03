@@ -45,14 +45,14 @@ const money = (value: number, sign = false) =>
   gap: var(--space-2);
 }
 .pbox {
-  .line {
+  & > .line {
     display: flex;
     justify-content: space-between;
     margin: 0;
     color: var(--color-ink-700);
     font-size: var(--text-sm);
   }
-  .total {
+  & > .total {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
@@ -62,15 +62,15 @@ const money = (value: number, sign = false) =>
     border-radius: var(--radius-md);
     background: var(--color-accent-soft);
   }
-  .total-label {
+  & > .total > .total-label {
     font-weight: 600;
   }
-  .total-value {
+  & > .total > .total-value {
     font-family: var(--font-display);
     font-size: var(--text-2xl);
     font-weight: var(--font-weight-heading);
   }
-  .note {
+  & > .total > .note {
     grid-column: 2;
     justify-self: end;
     color: var(--color-ink-600);
