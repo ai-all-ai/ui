@@ -120,12 +120,15 @@ const runAudit = () => {
     }
   });
   let last = 0;
-  document.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
+  const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(
+    (h) => h.getClientRects().length,
+  );
+  headings.forEach((h) => {
     const level = Number(h.tagName[1]);
     if (last && level > last + 1) flag(h, `Heading skips a level (h${last} → h${level})`);
     last = level;
   });
-  const h1 = document.querySelectorAll('h1').length;
+  const h1 = headings.filter((h) => h.tagName === 'H1').length;
   if (h1 !== 1) flag(null, `Page has ${h1} h1 (needs exactly one)`);
   const ids = new Map<string, number>();
   document.querySelectorAll('[id]').forEach((el) => ids.set(el.id, (ids.get(el.id) ?? 0) + 1));
@@ -250,7 +253,7 @@ defineExpose({ runAudit });
 </template>
 
 <style scoped>
-.btn {
+.dev-grid > .btn {
   position: fixed;
   bottom: var(--space-3);
   left: var(--space-3);
@@ -266,16 +269,16 @@ defineExpose({ runAudit });
   font-weight: 700;
   cursor: pointer;
 }
-.btn[aria-pressed='true'] {
+.dev-grid > .btn[aria-pressed='true'] {
   background: var(--color-danger);
 }
-.btn:focus-visible {
+.dev-grid > .btn:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.lines,
-.edge,
-.rhythm {
+.dev-grid > .lines,
+.dev-grid > .edge,
+.dev-grid > .rhythm {
   position: fixed;
   inset: 0;
   z-index: 999;
@@ -284,20 +287,20 @@ defineExpose({ runAudit });
   pointer-events: none;
   opacity: 0.85;
 }
-.lines {
+.dev-grid > .lines {
   display: grid;
   grid-template-columns: repeat(var(--dev-cols), minmax(0, 1fr));
   gap: var(--grid-gutter);
 }
-.lines i {
+.dev-grid > .lines > i {
   border-inline: 1px solid var(--color-danger);
   background: color-mix(in srgb, var(--color-danger) 10%, transparent);
 }
 
-.edge {
+.dev-grid > .edge {
   border-inline: 1px dashed var(--color-danger);
 }
-.rhythm {
+.dev-grid > .rhythm {
   width: 100%;
   background: repeating-linear-gradient(
     to bottom,
@@ -306,7 +309,7 @@ defineExpose({ runAudit });
       var(--rhythm-step)
   );
 }
-.audit {
+.dev-grid > .audit {
   position: fixed;
   right: var(--space-3);
   bottom: calc(var(--space-3) + 2.5rem);
@@ -321,19 +324,19 @@ defineExpose({ runAudit });
   box-shadow: var(--shadow-modal);
   font-size: var(--text-xs);
 }
-.audit-head {
+.dev-grid > .audit > .audit-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 0 0 var(--space-2);
   color: var(--color-danger);
 }
-.audit-list {
+.dev-grid > .audit > .audit-list {
   margin: 0;
   padding-left: var(--space-4);
 }
-.audit-item,
-.audit-btn {
+.dev-grid > .audit > .audit-list > li > .audit-item,
+.dev-grid > .audit > .audit-head > .audit-btn {
   padding: 0;
   border: 0;
   background: none;
@@ -342,14 +345,14 @@ defineExpose({ runAudit });
   text-align: left;
   cursor: pointer;
 }
-.audit-item:hover:not(:disabled),
-.audit-btn:hover {
+.dev-grid > .audit > .audit-list > li > .audit-item:hover:not(:disabled),
+.dev-grid > .audit > .audit-head > .audit-btn:hover {
   text-decoration: underline;
 }
-.audit-item:disabled {
+.dev-grid > .audit > .audit-list > li > .audit-item:disabled {
   cursor: default;
 }
-.size {
+.dev-grid > .size {
   position: fixed;
   right: var(--space-3);
   bottom: var(--space-3);

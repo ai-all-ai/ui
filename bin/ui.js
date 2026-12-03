@@ -37,6 +37,7 @@ function checkTokenDiscipline(targetDir) {
     const style = styleMatch[1];
     for (const m of style.matchAll(HEX_RGB)) {
       const val = m[0].toLowerCase();
+      if (/var\s*\(/i.test(m[0])) continue;
       // Allow pure monochrome black/white or transparent in base kit if defined as fallback
       if (ALLOWED_VALUES.has(val)) continue;
       issues.push(
@@ -127,7 +128,14 @@ function checkKnownTokens(targetDir, tokensFile) {
         .filter((f) => f.endsWith('.css'))
         .map((f) => path.join(cssDir, f))
     : [];
-  for (const f of [path.join(ROOT, 'tokens', 'theme-base.css'), ...localCssFiles]) {
+  const projectTheme = path.join(CWD, 'app', 'assets', 'css', 'theme.css');
+  const tokenFiles = new Set([
+    path.join(ROOT, 'tokens', 'theme-base.css'),
+    ...localCssFiles,
+    projectTheme,
+  ]);
+  for (const f of tokenFiles) {
+    if (!fs.existsSync(f)) continue;
     for (const m of fs.readFileSync(f, 'utf8').matchAll(DECL)) declared.add(m[1]);
   }
   const issues = [];

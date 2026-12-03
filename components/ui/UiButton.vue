@@ -59,24 +59,16 @@ withDefaults(
   text-align: center;
   text-transform: none;
   letter-spacing: inherit;
-  --btn-bg: var(--ui-button-background, var(--color-ink));
-  --btn-ink: var(--ui-button-color, var(--color-paper));
-  --btn-line: transparent;
-  --btn-bg-hover: var(--ui-button-hover-background, var(--color-ink-700));
-  --btn-ink-hover: var(--ui-button-hover-color, var(--btn-ink));
-  --btn-line-hover: var(--btn-line);
-  --btn-ring: var(--focus-ring);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  --btn-height: var(--control-height);
-  min-height: var(--btn-height);
+  min-height: var(--btn-height, var(--control-height));
   padding: 0 var(--ui-button-padding-inline, var(--space-6));
-  border: 1px solid var(--btn-line);
+  border: 1px solid var(--btn-line, transparent);
   border-radius: var(--radius-pill);
-  background: var(--btn-bg);
-  color: var(--btn-ink);
+  background: var(--btn-bg, var(--ui-button-background, var(--color-ink)));
+  color: var(--btn-ink, var(--ui-button-color, var(--color-paper)));
   font: inherit;
   font-size: var(--ui-button-font-size, var(--text-base));
   font-weight: 600;
@@ -101,10 +93,13 @@ withDefaults(
     --btn-bg: var(--ui-button-primary-background, var(--color-brand));
     --btn-ink: var(--ui-button-primary-color, var(--color-brand-contrast));
     --btn-bg-hover: var(--ui-button-primary-hover-background, var(--color-brand-hover));
-    --btn-ink-hover: var(--ui-button-primary-hover-color, var(--btn-ink));
+    --btn-ink-hover: var(
+      --ui-button-primary-hover-color,
+      var(--btn-ink, var(--color-brand-contrast))
+    );
   }
   &.-secondary {
-    --btn-ink-hover: var(--ui-button-secondary-hover-color, var(--btn-ink));
+    --btn-ink-hover: var(--ui-button-secondary-hover-color, var(--btn-ink, var(--color-ink)));
     --btn-bg: var(--ui-button-secondary-background, var(--color-accent-soft));
     --btn-ink: var(--ui-button-secondary-color, var(--color-ink));
     --btn-bg-hover: var(--ui-button-secondary-hover-background, var(--color-line));
@@ -113,16 +108,16 @@ withDefaults(
     --btn-bg: var(--ui-button-bright-background, var(--color-ink-700));
     --btn-ink: var(--ui-button-bright-color, var(--color-surface));
     --btn-bg-hover: var(--ui-button-bright-hover-background, var(--color-ink));
-    --btn-ink-hover: var(--ui-button-bright-hover-color, var(--btn-ink));
+    --btn-ink-hover: var(--ui-button-bright-hover-color, var(--btn-ink, var(--color-surface)));
   }
   &.-light {
     --btn-bg: var(--ui-button-light-background, var(--color-surface));
     --btn-ink: var(--ui-button-light-color, var(--color-ink));
     --btn-bg-hover: var(--ui-button-light-hover-background, var(--color-surface-muted));
-    --btn-ink-hover: var(--ui-button-light-hover-color, var(--btn-ink));
+    --btn-ink-hover: var(--ui-button-light-hover-color, var(--btn-ink, var(--color-ink)));
   }
   &.-outline {
-    --btn-ink-hover: var(--btn-ink);
+    --btn-ink-hover: var(--btn-ink, var(--color-ink));
     --btn-bg: var(--color-surface);
     --btn-ink: var(--color-ink);
     --btn-line: var(--color-line-strong);
@@ -130,7 +125,7 @@ withDefaults(
     --btn-line-hover: var(--color-ink);
   }
   &.-ghost {
-    --btn-ink-hover: var(--btn-ink);
+    --btn-ink-hover: var(--btn-ink, var(--color-ink));
     --btn-bg: transparent;
     --btn-ink: var(--color-ink);
     --btn-bg-hover: var(--color-accent-soft);
@@ -139,7 +134,7 @@ withDefaults(
     --btn-bg: transparent;
     --btn-ink: var(--ui-button-transparent-color, var(--color-ink));
     --btn-bg-hover: var(--ui-button-transparent-hover-background, var(--color-accent-soft));
-    --btn-ink-hover: var(--ui-button-transparent-hover-color, var(--btn-ink));
+    --btn-ink-hover: var(--ui-button-transparent-hover-color, var(--btn-ink, var(--color-ink)));
   }
   &.-link {
     --btn-bg: transparent;
@@ -158,7 +153,7 @@ withDefaults(
     --btn-ring: var(--color-inverse-ink);
   }
   &.-on-dark:not(.-secondary, .-bright, .-light, .-outline, .-ghost, .-transparent, .-link) {
-    --btn-ink-hover: var(--btn-ink);
+    --btn-ink-hover: var(--btn-ink, var(--color-inverse));
     --btn-bg: var(--ui-button-inverse-background, var(--color-inverse-ink));
     --btn-ink: var(--ui-button-inverse-color, var(--color-inverse));
     --btn-bg-hover: var(--ui-button-inverse-hover-background, var(--color-inverse-ink-600));
@@ -209,16 +204,16 @@ withDefaults(
     width: 100%;
   }
   &.-square {
-    width: var(--btn-height);
+    width: var(--btn-height, var(--control-height));
     padding: 0;
   }
 
   /* States */
   &:hover,
   &.-hover {
-    border-color: var(--btn-line-hover);
-    background: var(--btn-bg-hover);
-    color: var(--btn-ink-hover);
+    border-color: var(--btn-line-hover, var(--btn-line, transparent));
+    background: var(--btn-bg-hover, var(--ui-button-hover-background, var(--color-ink-700)));
+    color: var(--btn-ink-hover, var(--ui-button-hover-color, var(--btn-ink, var(--color-paper))));
   }
   &:active,
   &.-active {
@@ -226,7 +221,7 @@ withDefaults(
   }
   &:focus-visible,
   &.-focus {
-    outline: 2px solid var(--btn-ring);
+    outline: 2px solid var(--btn-ring, var(--focus-ring));
     outline-offset: 2px;
   }
   &:disabled,
@@ -239,7 +234,7 @@ withDefaults(
     opacity: 1;
     cursor: progress;
   }
-  .spinner {
+  & > .spinner {
     width: 1em;
     height: 1em;
     border: 2px solid currentColor;
@@ -256,7 +251,7 @@ withDefaults(
     &.-active {
       transform: none;
     }
-    .spinner {
+    & > .spinner {
       animation-duration: 2s;
     }
   }

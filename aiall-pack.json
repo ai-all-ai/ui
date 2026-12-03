@@ -18,7 +18,7 @@
     {
       "id": "ui.components",
       "title": "UI Atoms and Molecules",
-      "summary": "Read before adding or modifying atomic components: BEM + dash-modifier convention, zero raw colors, accessibility standards.",
+      "summary": "Read before adding or modifying components: short root-scoped class names with dash modifiers, no raw colors, and accessibility standards.",
       "doc": "ALL.md"
     }
   ]

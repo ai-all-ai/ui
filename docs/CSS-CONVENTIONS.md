@@ -5,9 +5,10 @@ The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 pack
 ## Applied in every component
 
 - **Root names are short** (`.btn`, `.tabs`, `.counter`, `.pbox`, `.tline`). Variants are dash modifiers (`.btn.-lg`, `.tabs.-pill`).
-- **Inner parts are short and nested under the root** (`.counter .btn`, `.tabs .tab`). Written with native CSS nesting (`& .btn`, `&.-small`) in the components that have been converted; flat rules that are not converted yet remain valid.
+- **Inner parts are short and selected from the root** (`.counter > .value > .input`, `.tabs > .tab`). Follow the DOM with direct-child combinators where applicable; native nesting uses `& > .part` and `&.-small`.
 - **No BEM**: no `__` element names, no `--` modifiers on elements. `npx @ai.all/ui check` fails on them.
-- **Custom properties on the root** (`--counter-ink`, `--counter-line`); parts read them.
+- **Custom properties use fallbacks when read** (`color: var(--counter-ink, var(--color-ink))`). Do not put defaults on the component root; modifiers may set values they intentionally override.
+- **Responsive components follow their container**, using intrinsic layout or `container-type` and `@container`. Viewport media queries are reserved for page-viewport behavior.
 - **Tokens only**: colour, space, radius and type come from `var(--color-*)`, `var(--space-*)`, `var(--radius-*)`, `var(--text-*)`.
 - **No `!important`** in component styles.
 - **ARIA state** for accessible state (`[aria-selected='true']`); dash modifiers for visual state (`.tab.-active`).
@@ -32,34 +33,34 @@ Tag selectors next to classes, id selectors and nesting depth are checked in cod
 
 ## Specificity, scope and the brandbook page
 
-These come from DS7 (`02-design-system/CSS-CONVENTIONS.md`, sections 14 and 15). They are the most common source of breakage when a component is converted to nesting.
+These come from DS7 (`02-design-system/CSS-CONVENTIONS.md`, sections 14 and 15). They prevent broad selectors and unintended style coupling.
 
-- **Nesting raises specificity.** A flat part rule `.btn` is 0,1,0; the same rule nested as `.counter .btn` is 0,2,0. An override, including one in a media query, is written at the same level as the rule it overrides. `UiCounter` and the brandbook were checked by screenshot after this change.
+- **Nesting raises specificity.** A part rule `.counter > .value > .input` is more specific than `.input`. An override, including one in a container query, is written at the same level as the rule it overrides.
 - **Scoped styles reach child roots.** A component that renders a child with root `.btn` must not use `.btn` as one of its own part names: the child root carries the parent's scope attribute and would be styled too. The brandbook's own cell wrapper is `.specimen` for this reason.
 - **The brandbook page is a parent component** with root `.bb`. Its parts are nested under `.bb`, its media queries are nested under `.bb` too, and its markup uses short names (`.row`, `.tab`, `.swatch`, `.specimen`).
-- **Converted order.** Nested rules stay in the place of the rule they replace. A later rule with equal specificity still wins.
+- **Rule order.** Nested rules stay in the place of the rule they replace. A later rule with equal specificity still wins.
 
-## Breakpoints
+## Viewport breakpoints
 
-One set for the whole kit, in `tokens/breakpoints.json`: **480, 768, 1024, 1280, 1440 px**. It is the only set. Each value is for one band:
+One viewport scale for the kit, in `tokens/breakpoints.json`: **480, 768, 1024, 1280, 1440 px**. `UiDevTools` uses it to label the current viewport band; the Brandbook and kit header use viewport CSS where the page layout itself needs it. Reusable UI components adapt to their container instead:
 
-| Breakpoint | Band                      | Used for                                                         |
-| ---------- | ------------------------- | ---------------------------------------------------------------- |
-| 480 px     | phone                     | single columns, icon-only labels in the stepper                  |
-| 768 px     | tablet, narrow (portrait) | cards in one column, gallery in two                              |
-| 1024 px    | tablet, wide (landscape)  | three columns, timeline in three                                 |
-| 1280 px    | laptop                    | the brandbook desktop header                                     |
-| 1440 px    | desktop                   | reserved for the dev tools badge; no component query uses it yet |
+| Breakpoint | Band                      | Viewport use                        |
+| ---------- | ------------------------- | ----------------------------------- |
+| 480 px     | phone                     | viewport-band label                 |
+| 768 px     | tablet, narrow (portrait) | Brandbook layout                    |
+| 1024 px    | tablet, wide (landscape)  | viewport-band label                 |
+| 1280 px    | laptop                    | kit header and viewport-band label |
+| 1440 px    | desktop                   | viewport-band label                 |
 
 Rules:
 
-- CSS media queries use these values only: `max-width: 480px`, `max-width: 768px`, `max-width: 1024px`, `min-width: 1280px`.
-- A new breakpoint needs three things in one change: a new value in `tokens/breakpoints.json`, the matching query in CSS and in `UiDevTools`, and a note in this file. `test/breakpoints.test.mjs` fails until all three agree.
-- Do not write a breakpoint in a component by hand. Use one of the five values.
+- Viewport media queries use values from this scale. Container-query thresholds are based on component content needs and do not belong in this viewport scale.
+- A new viewport breakpoint needs three things in one change: a value in `tokens/breakpoints.json`, the matching query in CSS and in `UiDevTools`, and a note in this file. `test/breakpoints.test.mjs` fails until the CSS and scale agree.
+- Do not use a viewport breakpoint for a reusable component's internal layout when its available container width is the real requirement.
 
 See also _Where JavaScript reads the breakpoints_ in `docs/SITE-SETUP.md`.
 
-## Verification used for the conversion
+## Verification
 
-- `npx @ai.all/ui check --strict`, `npm test` (the test suite), `npm run build`, `npm run test:package` (Playwright).
-- Screenshot of the brandbook at 1440 px and 390 px, compared with the release before the conversion: identical at 1440 px; at 390 px the only difference is a 24×5 px area at the bottom edge (the floating button, present before the conversion too).
+- Run `npm run verify` before release: it checks formatting, the test suite, strict quality gates and the packed package in Nuxt and Vite.
+- The package integration tests exercise container-width behavior for the grid, timeline and stepper, plus inherited component custom properties.

@@ -51,27 +51,26 @@ const showError = computed(() => touched.value && props.required && !model.value
 
 <style scoped>
 .select {
-  --field-height: var(--control-height);
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
 .select {
-  .label {
+  & > .label {
     color: var(--color-ink-700);
     font-size: var(--text-sm);
     font-weight: 600;
   }
-  .req,
-  .error {
+  & > .label > .req,
+  & > .error {
     color: var(--color-danger);
   }
-  .control {
+  & > .control {
     position: relative;
   }
-  .input {
+  & > .control > .input {
     width: 100%;
-    min-height: var(--field-height);
+    min-height: var(--field-height, var(--control-height));
     padding: 0 calc(var(--space-2) + 2.25rem) 0 var(--control-pad-x);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-ui);
@@ -82,14 +81,14 @@ const showError = computed(() => touched.value && props.required && !model.value
     appearance: none;
   }
 }
-.input.-empty {
+.select > .control > .input.-empty {
   color: var(--control-placeholder);
 }
-.input option {
+.select > .control > .input > option {
   color: var(--color-ink);
 }
 .select {
-  .chevron {
+  & > .control > .chevron {
     position: absolute;
     inset-block: 0;
     right: var(--space-2);
@@ -104,7 +103,7 @@ const showError = computed(() => touched.value && props.required && !model.value
     pointer-events: none;
   }
 }
-.chevron svg {
+.select > .control > .chevron > svg {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -113,14 +112,14 @@ const showError = computed(() => touched.value && props.required && !model.value
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.control:hover .chevron {
+.select > .control:hover > .chevron {
   background: var(--color-line);
 }
 .select {
-  &.-error .input {
+  &.-error > .control > .input {
     border-color: var(--color-danger);
   }
-  .error {
+  & > .error {
     margin: 0;
     font-size: var(--text-xs);
     font-weight: 600;

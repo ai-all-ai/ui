@@ -93,15 +93,10 @@ const onChange = (e: Event) => {
 
 <style scoped>
 .counter {
-  --counter-h: var(--control-height);
-  --counter-ink: var(--color-ink);
-  --counter-line: var(--color-line-strong);
-  --counter-bg: var(--color-surface);
-  --counter-hover: var(--color-accent-soft);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--counter-ink);
+  color: var(--counter-ink, var(--color-ink));
 }
 .counter {
   &.-on-dark {
@@ -114,21 +109,21 @@ const onChange = (e: Event) => {
     --counter-h: 2.25rem;
     font-size: var(--text-sm);
   }
-  .btn {
+  & > .btn {
     display: grid;
     flex: none;
-    width: var(--counter-h);
-    height: var(--counter-h);
+    width: var(--counter-h, var(--control-height));
+    height: var(--counter-h, var(--control-height));
     place-items: center;
     padding: 0;
-    border: 1px solid var(--counter-line);
+    border: 1px solid var(--counter-line, var(--color-line-strong));
     border-radius: 50%;
-    background: var(--counter-bg);
+    background: var(--counter-bg, var(--color-surface));
     color: inherit;
     cursor: pointer;
   }
 }
-.btn svg {
+.counter > .btn > svg {
   width: 1rem;
   height: 1rem;
   fill: none;
@@ -136,35 +131,35 @@ const onChange = (e: Event) => {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-.btn:hover:not(:disabled),
-.counter.-hover .btn:last-child {
-  border-color: var(--counter-ink);
-  background: var(--counter-hover);
+.counter > .btn:hover:not(:disabled),
+.counter.-hover > .btn:last-child {
+  border-color: var(--counter-ink, var(--color-ink));
+  background: var(--counter-hover, var(--color-accent-soft));
 }
-.btn:focus-visible,
-.counter.-focus .btn:last-child {
+.counter > .btn:focus-visible,
+.counter.-focus > .btn:last-child {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .counter {
-  &.-on-dark .btn:focus-visible,
-  &.-on-dark.-focus .btn:last-child {
+  &.-on-dark > .btn:focus-visible,
+  &.-on-dark.-focus > .btn:last-child {
     outline-color: var(--color-inverse-ink);
   }
 }
-.btn:disabled {
+.counter > .btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 .counter {
-  .value {
+  & > .value {
     display: inline-flex;
     align-items: baseline;
     justify-content: center;
     gap: var(--space-1);
     min-width: 3ch;
   }
-  .input {
+  & > .value > .input {
     width: 4ch;
     min-height: auto;
     padding: 0;
@@ -176,27 +171,27 @@ const onChange = (e: Event) => {
     text-align: center;
   }
 }
-.input:focus-visible {
+.counter > .value > .input:focus-visible {
   border-radius: var(--radius-sm);
 }
 .counter {
-  .unit {
+  & > .value > .unit {
     color: var(--color-ink-500);
   }
-  &.-on-dark .unit {
+  &.-on-dark > .value > .unit {
     color: var(--color-inverse-ink-600);
   }
   &.-inner {
     gap: 0;
-    height: var(--counter-h);
+    height: var(--counter-h, var(--control-height));
     padding: 0 var(--space-1);
-    border: 1px solid var(--counter-line);
+    border: 1px solid var(--counter-line, var(--color-line-strong));
     border-radius: var(--radius-pill);
-    background: var(--counter-bg);
+    background: var(--counter-bg, var(--color-surface));
   }
-  &.-inner .btn {
-    width: calc(var(--counter-h) - 0.5rem);
-    height: calc(var(--counter-h) - 0.5rem);
+  &.-inner > .btn {
+    width: calc(var(--counter-h, var(--control-height)) - 0.5rem);
+    height: calc(var(--counter-h, var(--control-height)) - 0.5rem);
     border-color: transparent;
   }
   &.-disabled {

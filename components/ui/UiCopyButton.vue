@@ -88,7 +88,7 @@ onBeforeUnmount(() => timer && clearTimeout(timer));
     padding: 0 var(--space-2) 0 0.4rem;
     border-color: var(--color-line);
   }
-  & svg {
+  & > svg {
     width: 0.9rem;
     height: 0.9rem;
     fill: none;
@@ -104,7 +104,7 @@ onBeforeUnmount(() => timer && clearTimeout(timer));
   &.-done {
     color: var(--color-success);
   }
-  .status {
+  & > .status {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -81,12 +81,6 @@ const toggle = (value: string) => {
 
 <style scoped>
 .chips {
-  --chip-ink: var(--color-ink);
-  --chip-line: var(--color-line-strong);
-  --chip-bg: var(--color-surface);
-  --chip-hover: var(--color-accent-soft);
-  --chip-on-bg: var(--color-brand);
-  --chip-on-ink: var(--color-brand-contrast);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -100,11 +94,11 @@ const toggle = (value: string) => {
     --chip-on-bg: var(--color-inverse-ink);
     --chip-on-ink: var(--color-inverse);
 
-    .legend {
+    & > .legend {
       color: var(--color-inverse-ink-600);
     }
-    &.-focus .chip.-on,
-    .chip:focus-visible {
+    &.-focus > .row > .chip.-on,
+    & > .row > .chip:focus-visible {
       outline-color: var(--color-inverse-ink);
     }
   }
@@ -114,13 +108,13 @@ const toggle = (value: string) => {
     align-items: center;
     gap: var(--space-2);
 
-    .legend {
+    & > .legend {
       margin: 0;
       white-space: nowrap;
     }
   }
 
-  .legend {
+  & > .legend {
     margin-bottom: var(--space-2);
     padding: 0;
     color: var(--color-ink-700);
@@ -128,23 +122,23 @@ const toggle = (value: string) => {
     font-weight: 600;
   }
 
-  .row {
+  & > .row {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
-  .chip {
+  & > .row > .chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
     min-height: 2.25rem;
     padding: 0 var(--space-4);
-    border: 1px solid var(--chip-line);
+    border: 1px solid var(--chip-line, var(--color-line-strong));
     border-radius: var(--radius-pill);
-    background: var(--chip-bg);
-    color: var(--chip-ink);
+    background: var(--chip-bg, var(--color-surface));
+    color: var(--chip-ink, var(--color-ink));
     font: inherit;
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -155,63 +149,63 @@ const toggle = (value: string) => {
       color 160ms ease;
   }
 
-  .icon {
+  & > .row > .chip > .icon {
     display: inline-grid;
     place-items: center;
   }
 
   /* soft: no border, quiet hover */
-  &.-soft .chip {
+  &.-soft > .row > .chip {
     border-color: transparent;
     border-radius: var(--radius-md);
     background: transparent;
   }
-  &.-soft .chip:hover:not(:disabled),
-  &.-soft.-hover .chip:not(.-on) {
-    background: var(--chip-hover);
+  &.-soft > .row > .chip:hover:not(:disabled),
+  &.-soft.-hover > .row > .chip:not(.-on) {
+    background: var(--chip-hover, var(--color-accent-soft));
   }
-  &.-soft .chip.-on {
-    background: var(--chip-on-bg);
+  &.-soft > .row > .chip.-on {
+    background: var(--chip-on-bg, var(--color-brand));
   }
 
   /* segment: one shared track, options share its height */
-  &.-segment .row {
+  &.-segment > .row {
     display: inline-flex;
     gap: var(--space-1);
     max-width: 100%;
     padding: var(--space-1);
     overflow-x: auto;
-    border: 1px solid var(--chip-line);
+    border: 1px solid var(--chip-line, var(--color-line-strong));
     border-radius: var(--radius-pill);
-    background: var(--chip-hover);
+    background: var(--chip-hover, var(--color-accent-soft));
     scrollbar-width: none;
   }
-  &.-segment .chip {
+  &.-segment > .row > .chip {
     flex: none;
     border-color: transparent;
     background: transparent;
   }
-  &.-segment .chip:hover:not(:disabled),
-  &.-segment.-hover .chip:not(.-on) {
-    background: var(--chip-hover);
+  &.-segment > .row > .chip:hover:not(:disabled),
+  &.-segment.-hover > .row > .chip:not(.-on) {
+    background: var(--chip-hover, var(--color-accent-soft));
   }
-  &.-segment .chip.-on {
-    background: var(--chip-on-bg);
+  &.-segment > .row > .chip.-on {
+    background: var(--chip-on-bg, var(--color-brand));
     box-shadow: var(--shadow-card);
   }
 
   /* tile: equal tiles, icon over label, in one card */
-  &.-tile .row {
+  &.-tile > .row {
     flex-wrap: nowrap;
     gap: var(--space-1);
     padding: var(--space-2);
     overflow-x: auto;
-    border: 1px solid var(--chip-line);
+    border: 1px solid var(--chip-line, var(--color-line-strong));
     border-radius: var(--radius-lg);
-    background: var(--chip-bg);
+    background: var(--chip-bg, var(--color-surface));
     scrollbar-width: none;
   }
-  &.-tile .chip {
+  &.-tile > .row > .chip {
     flex: 1 0 6.5rem;
     flex-direction: column;
     gap: var(--space-1);
@@ -221,25 +215,25 @@ const toggle = (value: string) => {
     border-radius: var(--radius-md);
     background: transparent;
   }
-  &.-tile .chip:hover:not(:disabled),
-  &.-tile.-hover .chip:not(.-on) {
-    background: var(--chip-hover);
+  &.-tile > .row > .chip:hover:not(:disabled),
+  &.-tile.-hover > .row > .chip:not(.-on) {
+    background: var(--chip-hover, var(--color-accent-soft));
   }
-  &.-tile .chip.-on {
-    background: var(--chip-on-bg);
+  &.-tile > .row > .chip.-on {
+    background: var(--chip-on-bg, var(--color-brand));
   }
 
   /* small */
-  &.-small .chip {
+  &.-small > .row > .chip {
     min-height: 1.85rem;
     padding: 0 var(--space-3);
     font-size: var(--text-xs);
   }
-  &.-small.-tile .chip {
+  &.-small.-tile > .row > .chip {
     min-height: 3.5rem;
   }
 }
-.legend.-hidden {
+.chips > .legend.-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -247,26 +241,26 @@ const toggle = (value: string) => {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.chip:hover:not(:disabled),
-.chips.-hover .chip:not(.-on) {
-  border-color: var(--chip-ink);
+.chips > .row > .chip:hover:not(:disabled),
+.chips.-hover > .row > .chip:not(.-on) {
+  border-color: var(--chip-ink, var(--color-ink));
 }
-.chip.-on {
-  border-color: var(--chip-on-bg);
-  background: var(--chip-on-bg);
-  color: var(--chip-on-ink);
+.chips > .row > .chip.-on {
+  border-color: var(--chip-on-bg, var(--color-brand));
+  background: var(--chip-on-bg, var(--color-brand));
+  color: var(--chip-on-ink, var(--color-brand-contrast));
 }
-.chip:focus-visible,
-.chips.-focus .chip.-on {
+.chips > .row > .chip:focus-visible,
+.chips.-focus > .row > .chip.-on {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.chip:disabled {
+.chips > .row > .chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 @media (prefers-reduced-motion: reduce) {
-  .chip {
+  .chips > .row > .chip {
     transition: none;
   }
 }

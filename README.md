@@ -5,7 +5,6 @@
   <p><strong>A standalone Vue design system and Media Engine, with an optional Nuxt integration.</strong></p>
   <p>
     <a href="https://www.npmjs.com/package/@ai.all/ui"><img src="https://img.shields.io/npm/v/@ai.all/ui?label=npm%20latest" alt="npm latest" /></a>
-    <a href="https://www.npmjs.com/package/@ai.all/ui?activeTab=versions"><img src="https://img.shields.io/npm/v/@ai.all/ui/next?label=npm%20next" alt="npm next" /></a>
     <a href="https://img.shields.io/node/v/@ai.all/ui"><img src="https://img.shields.io/node/v/@ai.all/ui?label=Node.js" alt="Node.js version" /></a>
     <a href="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml"><img src="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" /></a>
@@ -20,6 +19,32 @@ npx ui init
 **Documentation:** [Site setup](docs/SITE-SETUP.md) · [Source gallery](docs/GALLERY.md) · [CSS conventions](docs/CSS-CONVENTIONS.md) · [Ecosystem](docs/ECOSYSTEM.md) · [Agent rules](ALL.md)
 
 ---
+
+## Install
+
+<!-- install:begin -->
+Requires Node.js 18 or newer. Run the commands in the root folder of your project.
+
+**macOS** (Terminal):
+
+```bash
+brew install node                 # once, only if Node.js is missing
+npm install @ai.all/ui
+npx ui init
+```
+
+**Windows** (PowerShell):
+
+```powershell
+winget install OpenJS.NodeJS.LTS  # once, only if Node.js is missing; then open a new window
+npm install @ai.all/ui
+npx ui init
+```
+
+If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or type `npm.cmd` and `npx.cmd` instead of `npm` and `npx`.
+
+On macOS the `ui` command is also available outside a project through Homebrew: `brew install ai-all-ai/tap/ui`.
+<!-- install:end -->
 
 ## Overview
 
@@ -42,12 +67,12 @@ Site setup, theme and the recommended configuration: [docs/SITE-SETUP.md](docs/S
 <!-- ecosystem:begin -->
 ### Product boundaries
 
-| Product | Responsibility | Release status |
-| --- | --- | --- |
-| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. | Published on npm `latest` |
-| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | Framework-independent web standards, architecture guidance, templates, and quality checks. | Published on npm `latest` |
-| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. | Pre-release on npm `next` |
-| [DS](https://github.com/ai-all-ai/ds) (`@ai.all/ds`, not published) | Planned production build and optimization engine; not yet published or supported as an installable package. | In development; not published |
+| Product | Version | Responsibility | Release status |
+| --- | --- | --- | --- |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | 1.2.0 | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. | Published on npm `latest` |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | 2.12.0 | Framework-independent web standards, architecture guidance, templates, and quality checks. | Published on npm `latest` |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | 1.0.0 | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. | Published on npm `latest` |
+| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | 0.1.0-beta.0 | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. | Pre-release on npm `next` |
 
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
