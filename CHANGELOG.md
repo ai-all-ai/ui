@@ -4,6 +4,13 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+### Changed
+- Keep TypeScript 6.0.3 for type checking until `vue-tsc` supports TypeScript 7.
+- Ecosystem tables use live npm and GitHub release badges.
+- The shared release workflow is `.github/workflows/publish.yml`; CI runs on pushes to main and pull requests only.
+
 ## [1.0.0] - 2026-12-03
 
 ### Changed
