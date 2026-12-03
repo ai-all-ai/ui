@@ -4,11 +4,25 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-02
+## [1.0.0] - 2026-12-03
 
 ### Changed
 
 - Declare the UI components, tokens, Brandbook, Media Engine, and Nuxt module as stable public APIs for production use.
+- Align component selectors, custom-property fallbacks and responsive layouts with current DS7 CSS conventions.
+- Add macOS and Windows install steps to the README and show product versions in the ecosystem tables; DS 0.1.0-beta.0 is listed as published on npm `next`.
+- Use the release workflow shared by all AI.ALL packages: final versions publish to npm `latest`, pre-releases to `next`, and final versions update the Homebrew formula.
+
+### Upgrade notes
+
+- `UiCardGrid` and `UiTimeline` wrap their list in a frame element (`.cards-frame`, `.tline-frame`) so the layout follows the width of the container. CSS that targets `.cards` or `.tline` as a direct child of a block must target the frame's child instead.
+- `class` and `id` passed to `UiCardGrid` and `UiTimeline` now apply to the list element, not to the frame.
+- Nested component selectors use direct-child rules (`> .row > .chip`). Overrides that select a part through a descendant (`.chips .chip`) keep working.
+
+### Fixed
+
+- Ignore hidden headings in the developer-tools audit's heading order and H1 count.
+- Recognize host-project tokens and CSS-variable-backed RGB colors in the strict component check.
 
 ## [0.4.0] - 2026-12-02
 

@@ -76,24 +76,23 @@ const describedBy = computed(
 
 <style scoped>
 .field {
-  --field-height: var(--control-height);
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
 .field {
-  .label {
+  & > .label {
     color: var(--color-ink-700);
     font-size: var(--text-sm);
     font-weight: 600;
   }
-  .req,
-  .error {
+  & > .label > .req,
+  & > .error {
     color: var(--color-danger);
   }
-  .input {
+  & > .input {
     width: 100%;
-    min-height: var(--field-height);
+    min-height: var(--field-height, var(--control-height));
     padding: 0 var(--control-pad-x);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-ui);
@@ -103,27 +102,27 @@ const describedBy = computed(
     font-size: var(--control-font);
   }
 }
-.input.-area {
+.field > .input.-area {
   min-height: 6rem;
   padding-block: var(--space-2);
   resize: vertical;
 }
-.input::placeholder {
+.field > .input::placeholder {
   color: var(--control-placeholder);
 }
 .field {
-  &.-error .input {
+  &.-error > .input {
     border-color: var(--color-danger);
   }
-  .hint,
-  .error {
+  & > .hint,
+  & > .error {
     margin: 0;
     font-size: var(--text-xs);
   }
-  .hint {
+  & > .hint {
     color: var(--color-ink-500);
   }
-  .error {
+  & > .error {
     font-weight: 600;
   }
 }

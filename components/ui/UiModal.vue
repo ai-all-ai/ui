@@ -128,18 +128,18 @@ onBeforeUnmount(() => {
   &.-bottom[open] {
     animation-name: modal-bottom;
   }
-  .card {
+  & > .card {
     position: relative;
     display: grid;
     gap: var(--space-4);
     padding: var(--space-8) var(--space-6) var(--space-6);
   }
-  &.-small .card {
+  &.-small > .card {
     gap: var(--space-3);
     padding: var(--space-6);
     text-align: center;
   }
-  &.-bottom .card::before {
+  &.-bottom > .card::before {
     content: '';
     justify-self: center;
     width: 2.5rem;
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
     border-radius: var(--radius-pill);
     background: var(--color-line-strong);
   }
-  .cover {
+  & > .card > .cover {
     display: block;
     width: calc(100% + var(--space-6) * 2);
     max-width: none;
@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
     object-fit: cover;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
-  .close {
+  & > .card > .close {
     position: absolute;
     top: var(--space-3);
     right: var(--space-3);
@@ -174,11 +174,11 @@ onBeforeUnmount(() => {
     cursor: pointer;
   }
 }
-.close:hover {
+.modal > .card > .close:hover {
   background: var(--color-accent-soft);
   color: var(--color-ink);
 }
-.close svg {
+.modal > .card > .close > svg {
   width: 1.1rem;
   height: 1.1rem;
   fill: none;
@@ -186,15 +186,15 @@ onBeforeUnmount(() => {
   stroke-width: 1.6;
 }
 .modal {
-  .head {
+  & > .card > .head {
     display: grid;
     gap: var(--space-2);
     padding-right: var(--space-8);
   }
-  &.-small .head {
+  &.-small > .card > .head {
     padding-right: 0;
   }
-  .eyebrow {
+  & > .card > .head > .eyebrow {
     margin: 0;
     color: var(--color-ink-500);
     font-size: var(--text-xs);
@@ -202,24 +202,24 @@ onBeforeUnmount(() => {
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
-  .title {
+  & > .card > .head > .title {
     margin: 0;
     font-size: var(--text-2xl);
   }
-  .lead {
+  & > .card > .head > .lead {
     margin: 0;
     color: var(--color-ink-600);
   }
-  &.-read .body {
+  &.-read > .card > .body {
     line-height: 1.7;
   }
-  .foot {
+  & > .card > .foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  &.-small .foot {
+  &.-small > .card > .foot {
     justify-content: center;
   }
 }

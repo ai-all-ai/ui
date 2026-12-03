@@ -212,6 +212,50 @@ try {
     await page.getByRole('tab', { name: 'Components', exact: true }).first().click();
     await page.waitForURL('**/ui?tab=components');
     await page.locator('#CHIPS-01').waitFor();
+    const gridFrame = page.locator('#GRID-01 .cards-frame');
+    const grid = page.locator('#GRID-01 .cards');
+    await gridFrame.evaluate((node) => (node.style.width = '900px'));
+    assert.ok(await grid.evaluate((node) => node.classList.contains('wide')));
+    assert.equal(
+      await grid.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length),
+      3,
+    );
+    await gridFrame.evaluate((node) => (node.style.width = '400px'));
+    assert.equal(
+      await grid.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length),
+      1,
+    );
+    const timelineFrame = page.locator('#TIMELINE-01 .tline-frame');
+    const timeline = page.locator('#TIMELINE-01 .tline');
+    await timelineFrame.evaluate((node) => (node.style.width = '900px'));
+    assert.equal(
+      await timeline.evaluate(
+        (node) => getComputedStyle(node).gridTemplateColumns.split(' ').length,
+      ),
+      3,
+    );
+    await timelineFrame.evaluate((node) => (node.style.width = '400px'));
+    assert.equal(
+      await timeline.evaluate(
+        (node) => getComputedStyle(node).gridTemplateColumns.split(' ').length,
+      ),
+      1,
+    );
+    const stepper = page.locator('#STEPPER-01 .stepper');
+    await stepper.evaluate((node) => (node.style.width = '400px'));
+    assert.equal(
+      await page
+        .locator('#STEPPER-01 .stepper > .step:not([aria-current="step"]) > .label')
+        .first()
+        .evaluate((node) => getComputedStyle(node).display),
+      'none',
+    );
+    assert.notEqual(
+      await page
+        .locator('#STEPPER-01 .stepper > .step[aria-current="step"] > .label')
+        .evaluate((node) => getComputedStyle(node).display),
+      'none',
+    );
     assert.equal(await page.locator('#panel-components dialog').count(), 0);
     await page
       .locator('#MODAL-01')
@@ -377,6 +421,23 @@ try {
     await page.locator('html.dev-outlines').waitFor();
     await page.keyboard.press('Alt+a');
     await page.getByRole('complementary', { name: 'Page audit' }).waitFor();
+    await page.keyboard.press('Alt+a');
+    await page.goto(overlays.origin + '/probe');
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    await page.evaluate(() => {
+      const main = document.querySelector('main');
+      if (!main) throw new Error('Audit fixture requires a main element.');
+      main.insertAdjacentHTML(
+        'afterbegin',
+        '<h1>Visible heading</h1><section hidden><h1>Hidden heading</h1></section>',
+      );
+    });
+    assert.equal(await page.locator('h1:visible').count(), 1);
+    await page.keyboard.press('Alt+a');
+    const audit = page.getByRole('complementary', { name: 'Page audit' });
+    await audit.waitFor();
+    await audit.getByRole('button', { name: 'Re-check' }).click();
+    assert.doesNotMatch(await audit.innerText(), /Page has 2 h1/);
   });
   overlays.stop();
   console.log('PASS production overlay modes, shortcuts and persistence');
@@ -467,7 +528,9 @@ const open = ref(false);
 </script>
 <template>
   <UiChips :options="['Red', 'Blue']" />
-  <UiButton @click="open = true">Open image</UiButton>
+  <div style="--btn-bg: rgb(1, 2, 3)">
+    <UiButton @click="open = true">Open image</UiButton>
+  </div>
   <LegacyIcon name="check" />
   <Lightbox v-if="open" :open="open" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E" alt="Example" @close="open = false" />
 </template>
@@ -513,6 +576,10 @@ const open = ref(false);
     const button = page.getByRole('button', { name: 'Open image' });
     await button.waitFor();
     assert.equal(await button.evaluate((node) => getComputedStyle(node).display), 'inline-flex');
+    assert.equal(
+      await button.evaluate((node) => getComputedStyle(node).backgroundColor),
+      'rgb(1, 2, 3)',
+    );
     await page.getByText('Red', { exact: true }).waitFor();
     assert.equal(await page.locator('.lightbox').count(), 0);
     assert.equal(

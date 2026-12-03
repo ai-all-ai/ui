@@ -1,20 +1,28 @@
 <script setup lang="ts">
-// Timeline: numbered circles joined by a line, each with a title and a short text. Rows on tablets, a column on phones.
+// Timeline: numbered circles joined by a line, each with a title and a short text. Layout adapts to its width.
+defineOptions({ inheritAttrs: false });
+
 defineProps<{ items: { title: string; text: string }[] }>();
 </script>
 
 <template>
-  <ol class="tline">
-    <li v-for="(it, i) in items" :key="it.title" class="step">
-      <span class="num">{{ i + 1 }}</span>
-      <span class="title">{{ it.title }}</span>
-      <span class="text">{{ it.text }}</span>
-    </li>
-  </ol>
+  <div class="tline-frame">
+    <ol v-bind="$attrs" class="tline">
+      <li v-for="(it, i) in items" :key="it.title" class="step">
+        <span class="num">{{ i + 1 }}</span>
+        <span class="title">{{ it.title }}</span>
+        <span class="text">{{ it.text }}</span>
+      </li>
+    </ol>
+  </div>
 </template>
 
 <style scoped>
-.tline {
+.tline-frame {
+  container-type: inline-size;
+  min-width: 0;
+}
+.tline-frame > .tline {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -23,8 +31,8 @@ defineProps<{ items: { title: string; text: string }[] }>();
   padding: 0;
   list-style: none;
 }
-.tline {
-  .step {
+.tline-frame > .tline {
+  & > .step {
     position: relative;
     margin: 0;
     display: grid;
@@ -33,7 +41,7 @@ defineProps<{ items: { title: string; text: string }[] }>();
     text-align: center;
   }
 }
-.step + .step::before {
+.tline-frame > .tline > .step + .step::before {
   content: '';
   position: absolute;
   top: 1rem;
@@ -42,8 +50,8 @@ defineProps<{ items: { title: string; text: string }[] }>();
   height: 1px;
   background: var(--color-line-strong);
 }
-.tline {
-  .num {
+.tline-frame > .tline {
+  & > .step > .num {
     display: grid;
     place-items: center;
     width: 2rem;
@@ -55,41 +63,41 @@ defineProps<{ items: { title: string; text: string }[] }>();
     font-size: var(--text-sm);
     font-weight: 600;
   }
-  .title {
+  & > .step > .title {
     color: var(--color-ink);
     font-size: var(--text-sm);
     font-weight: 600;
   }
-  .text {
+  & > .step > .text {
     color: var(--color-ink-600);
     font-size: var(--text-xs);
     line-height: 1.45;
   }
 }
-@media (max-width: 1024px) {
-  .tline {
+@container (width < 64rem) {
+  .tline-frame > .tline {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: var(--space-8);
   }
-  .step:nth-child(3n + 1)::before {
+  .tline-frame > .tline > .step:nth-child(3n + 1)::before {
     display: none;
   }
 }
-@media (max-width: 480px) {
-  .tline {
+@container (width < 30rem) {
+  .tline-frame > .tline {
     grid-template-columns: minmax(0, 1fr);
   }
-  .step {
+  .tline-frame > .tline > .step {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     column-gap: var(--space-4);
     text-align: left;
   }
-  .step::before {
+  .tline-frame > .tline > .step::before {
     display: none;
   }
-  .num {
+  .tline-frame > .tline > .step > .num {
     grid-row: span 2;
     margin: 0;
   }

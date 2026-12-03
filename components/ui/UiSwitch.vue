@@ -24,14 +24,14 @@ const model = defineModel<boolean>({ default: false });
   cursor: pointer;
 }
 .switch {
-  .input {
+  & > .input {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: 0;
     opacity: 0;
   }
-  .track {
+  & > .track {
     position: relative;
     flex: none;
     width: 2.6rem;
@@ -41,7 +41,7 @@ const model = defineModel<boolean>({ default: false });
     background: var(--color-surface-muted);
     transition: background-color 180ms ease;
   }
-  .thumb {
+  & > .track > .thumb {
     position: absolute;
     top: 50%;
     left: 0.2rem;
@@ -53,15 +53,15 @@ const model = defineModel<boolean>({ default: false });
     transform: translateY(-50%);
     transition: left 180ms ease;
   }
-  &.-on .track {
+  &.-on > .track {
     border-color: var(--color-brand);
     background: var(--color-brand);
   }
-  &.-on .thumb {
+  &.-on > .track > .thumb {
     left: calc(100% - 1.2rem);
   }
 }
-.input:focus-visible + .track {
+.switch > .input:focus-visible + .track {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -72,8 +72,8 @@ const model = defineModel<boolean>({ default: false });
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .track,
-  .thumb {
+  .switch > .track,
+  .switch > .track > .thumb {
     transition: none;
   }
 }
