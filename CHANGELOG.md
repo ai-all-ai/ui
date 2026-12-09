@@ -4,6 +4,15 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-09
+
+### Changed
+- Development dependencies: Vue and @vue/compiler-sfc 3.5.47, vue-tsc 3.4.1, Lighthouse 13.7.0, Playwright 1.65.2, Prettier 3.10.2. TypeScript stays on 6.0.3.
+- The ecosystem page lists DS 0.2.0-beta.0 and the current product versions.
+
+### Documentation
+- README: the UI zones of the DS7 technology catalog (`UI-CONTRACT-01`, `MEDIA-OPTIMIZE-01`), with what is and is not implemented.
+
 ## [1.1.0] - 2026-12-03
 
 ### Changed

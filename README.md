@@ -77,6 +77,15 @@ Site setup, theme and the recommended configuration: [docs/SITE-SETUP.md](docs/S
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
 
+### Technology catalog
+
+DS7 owns the rules, DS builds and optimises static output, and UI owns what is listed here. Each zone has a permanent ID in the [DS7 technology catalog](https://github.com/ai-all-ai/ds7/blob/main/01-architecture/TECHNOLOGY-PROFILES.md), with its limits and alternatives.
+
+| ID | What UI owns | Notes |
+| --- | --- | --- |
+| `UI-CONTRACT-01` | Public components, design tokens, themes, selectors and the media APIs | Build transforms such as DS class mangling must preserve this public contract by default. |
+| `MEDIA-OPTIMIZE-01` | Source image processing in the development [gallery](docs/GALLERY.md): trim, flat-background removal and recompression of PNG, JPEG, WebP and AVIF | Needs the optional `sharp` peer. SVG optimisation is not implemented; SVG files are skipped. DS has no image engine. |
+
 ### Nuxt 4
 
 Run `npm install @ai.all/ui` and `npx ui init` in the project. Start Nuxt and open
