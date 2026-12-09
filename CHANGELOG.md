@@ -4,6 +4,9 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+### Changed
+- Place UI gallery ignore paths before `# Project-specific rules` when that section exists.
+
 ## [1.1.1] - 2026-12-09
 
 ### Changed

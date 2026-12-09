@@ -284,6 +284,11 @@ try {
   );
   mkdirSync(join(app, 'ds/hero'), { recursive: true });
   writeFileSync(join(app, 'ds/hero/pixel.png'), pixel);
+  put(
+    app,
+    '.gitignore',
+    '# Shared defaults\nnode_modules/\n\n# Project-specific rules\n/local-output/\n',
+  );
   const galleryConfig = config.replace(
     'defineNuxtConfig({',
     "defineNuxtConfig({ aiallUi: { gallery: { folder: 'ds' } },",
@@ -300,7 +305,10 @@ try {
   assert.equal(served.status, 200);
   assert.equal(served.headers.get('content-type'), 'image/png');
   assert.equal((await fetch(gallery.origin + '/api/ds/results')).status, 200);
-  assert.match(read(app, '.gitignore'), /^\/ds\/$/m);
+  const gitignore = read(app, '.gitignore');
+  assert.match(gitignore, /^\/ds\/$/m);
+  assert.ok(gitignore.indexOf('/ds/') < gitignore.indexOf('# Project-specific rules'));
+  assert.ok(gitignore.endsWith('/local-output/\n'));
   await html(gallery.origin, '/ui?tab=tools', /href="\/ui\/ds"/);
   await inspect(gallery.origin, 'Nuxt dev gallery', async (page) => {
     await page.goto(gallery.origin + '/ui/ds');
