@@ -72,15 +72,37 @@ export default defineNuxtModule({
       if (config.git !== 'track') {
         const gitignore = resolve(nuxt.options.rootDir, '.gitignore');
         const text = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
-        const lines = config.folder
+        const folders = config.folder
           .map((folder) => `/${folder}/`)
           .filter((line) => !text.split(/\r?\n/).includes(line));
-        if (lines.length) {
-          const gap = text && !text.endsWith('\n') ? '\n' : '';
-          writeFileSync(
-            gitignore,
-            `${text}${gap}# Source files of the ui gallery (large originals; set gallery.git to 'track' to keep them in git)\n${lines.join('\n')}\n`,
-          );
+        if (folders.length) {
+          const section =
+            "# Source files of the ui gallery (large originals; set gallery.git to 'track' to keep them in git)";
+          const newline = text.includes('\r\n') ? '\r\n' : '\n';
+          const existing = text.split(/\r?\n/);
+          const sectionIndex = existing.indexOf(section);
+          if (sectionIndex >= 0) {
+            let insertAt = sectionIndex + 1;
+            while (existing[insertAt]?.startsWith('/')) insertAt += 1;
+            existing.splice(insertAt, 0, ...folders);
+            let updated = existing.join(newline);
+            if (!updated.endsWith(newline)) updated += newline;
+            writeFileSync(gitignore, updated);
+          } else {
+            const projectRules = existing.indexOf('# Project-specific rules');
+            if (projectRules >= 0) {
+              existing.splice(projectRules, 0, section, ...folders);
+              let updated = existing.join(newline);
+              if (!updated.endsWith(newline)) updated += newline;
+              writeFileSync(gitignore, updated);
+            } else {
+              const gap = text && !text.endsWith('\n') ? newline : '';
+              writeFileSync(
+                gitignore,
+                `${text}${gap}${section}${newline}${folders.join(newline)}${newline}`,
+              );
+            }
+          }
         }
       }
       // compiled by scripts/build.mjs: Nitro does not compile TypeScript inside node_modules
