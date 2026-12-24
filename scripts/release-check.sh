@@ -18,7 +18,7 @@ if npm view "$name@$version" version >/dev/null 2>&1; then
   fail "$name@$version is already published; bump the version"
 fi
 
-npm test
+npm run verify
 npm pack --dry-run >/dev/null
 echo "release check passed: $name@$version, tag $tag"
 echo "next: git tag -a $tag -m \"Release $version\" && git push origin main $tag"

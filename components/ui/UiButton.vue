@@ -39,10 +39,11 @@ withDefaults(
       size === 'md' ? '' : `-${size}`,
       { '-on-dark': onDark, '-block': block, '-square': square, '-loading': loading },
     ]"
-    :href="href && !disabled ? href : undefined"
+    :href="href && !disabled && !loading ? href : undefined"
+    :role="href && (disabled || loading) ? 'link' : undefined"
     :type="href ? undefined : type"
     :disabled="href ? undefined : disabled || loading"
-    :aria-disabled="href && disabled ? 'true' : undefined"
+    :aria-disabled="href && (disabled || loading) ? 'true' : undefined"
     :aria-busy="loading || undefined"
   >
     <span v-if="loading" class="spinner" aria-hidden="true" />

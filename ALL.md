@@ -12,7 +12,7 @@
    - A component's ordinary size and appearance use its base class alone. For example, `.btn` is the default button and `-primary`, `-secondary`, `-bright`, `-light`, `-small` and `-big` are explicit choices.
    - Buttons, fields and selects share `--control-height` (44 px), `--control-height-small` (36 px) and `--control-height-big` (52 px). The spacing scale derives from `--space-1`. Project themes override values through CSS variables.
    - A `.btn` can render as a link or a native button; its element does not change its appearance. Use `-link` for a button that looks like a text link, and `-transparent` for a full-size button without a resting fill. Browser-native appearance is reset on the component root.
-   - Modifiers are separate dash-prefixed classes: `class="btn -primary -lg"`. Correct for any variant, size or state.
+   - Modifiers are separate dash-prefixed classes: `class="btn -primary -big"`. Correct for any variant, size or state.
    - Inner-part selectors start at the component root and follow the DOM with direct-child combinators where applicable, for example `.counter > .value > .input`. Never rely on Vue's scoped attribute alone to identify an owned part, and never use `block__element`.
    - Read component custom properties with a fallback, such as `color: var(--tabs-ink, var(--color-ink))`; do not set default values for them on the component root. Modifiers may set values they intentionally override.
    - Adapt components to their available width with intrinsic layout or container queries. Use viewport media queries only when the page viewport itself is the requirement.

@@ -2,7 +2,18 @@
 <script setup lang="ts">
 import './kit-header.css';
 import baseTheme from '../tokens/theme-base.css?raw';
-import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  defineComponent,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onErrorCaptured,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import type { Component, Ref } from 'vue';
 import { useHead, useRoute, useRouter, useRuntimeConfig } from '#imports';
 import { useUiDevTools } from '@ai.all/ui/dev-tools';
@@ -193,24 +204,30 @@ useHead({
     },
   ],
 });
-const baseTabs: BrandbookSection[] = [
-  { id: 'tools', name: 'Tools' },
+// Three pages. Former tabs stay reachable: tags, tokens and theme sit on Base, the base list on Components.
+const legacyTab: Record<string, string> = {
+  elements: 'foundations',
+  tokens: 'foundations',
+  'component-theme': 'foundations',
+  catalog: 'components',
+};
+const tabs: BrandbookSection[] = [
   { id: 'foundations', name: 'Base' },
   { id: 'components', name: 'Components' },
-  { id: 'catalog', name: 'Base List' },
-  { id: 'elements', name: 'Tags' },
-  { id: 'tokens', name: 'Tokens' },
-  { id: 'component-theme', name: 'Theme' },
+  { id: 'tools', name: 'Tools' },
 ];
-const extraTabs = computed(() => {
-  const ids = new Set(baseTabs.map(({ id }) => id));
+// The site's own sections (passed as `sections`) are shown inside Components, not as tabs.
+const siteSections = computed(() => {
+  const ids = new Set<string>();
   return (props.sections ?? []).filter(({ id }) => {
     if (!/^[a-z][a-z0-9-]*$/.test(id) || ids.has(id)) return false;
     ids.add(id);
     return true;
   });
 });
-const tabs = computed(() => [...baseTabs, ...extraTabs.value]);
+// `?tab=<section id>` still opens a site section: Components, filtered to Site. Package page names win.
+const isSiteLink = (id: string) =>
+  !tabs.some((x) => x.id === id) && !legacyTab[id] && siteSections.value.some((x) => x.id === id);
 const route = useRoute();
 const router = useRouter();
 const tabLink = (id: string, hash = '') => ({
@@ -219,10 +236,54 @@ const tabLink = (id: string, hash = '') => ({
   hash,
 });
 const tab = computed<string>({
-  get: () => tabs.value.find((x) => x.id === route.query.tab)?.id ?? 'foundations',
+  get: () => {
+    const id = String(route.query.tab ?? '');
+    if (isSiteLink(id)) return 'components';
+    return tabs.find((x) => x.id === (legacyTab[id] ?? id))?.id ?? 'foundations';
+  },
   set: (v) => void router.replace(tabLink(v)),
 });
 const visitedTabs = reactive(new Set<string>([tab.value]));
+// Components filter: one list, narrowed by level or by the site's own components.
+const componentFilter = ref<string>(isSiteLink(String(route.query.tab ?? '')) ? 'site' : 'all');
+// Shows the target of a link: a folded group opens, and a filter that hides the target is cleared.
+async function reveal(hash: string) {
+  const id = decodeURIComponent(hash.slice(1));
+  if (!id) return;
+  if (tab.value === 'components' && !document.getElementById(id)) {
+    componentFilter.value = siteSections.value.some((x) => `site-${x.id}` === id) ? 'site' : 'all';
+    await nextTick();
+  }
+  const el = document.getElementById(id);
+  const fold = el?.closest('details.fold');
+  if (!el || (fold?.hasAttribute('open') ?? true)) return;
+  fold?.setAttribute('open', '');
+  el.scrollIntoView();
+}
+watch(() => route.hash, reveal, { flush: 'post' });
+watch(
+  () => String(route.query.tab ?? ''),
+  (id) => {
+    if (isSiteLink(id)) componentFilter.value = 'site';
+  },
+);
+onMounted(() => {
+  const id = String(route.query.tab ?? '');
+  const former = {
+    elements: 'fold-tags',
+    tokens: 'fold-tokens',
+    'component-theme': 'fold-controls',
+  };
+  const target = isSiteLink(id)
+    ? `site-${id}`
+    : (former[id as keyof typeof former] ?? (id === 'catalog' ? id : ''));
+  if (route.hash) void reveal(route.hash);
+  else if (target) {
+    const el = document.getElementById(target);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    el?.scrollIntoView();
+  }
+});
 watch(tab, (value) => {
   visitedTabs.add(value);
 });
@@ -821,7 +882,16 @@ type Entry = {
   classes: string;
   description: string;
   usage: string;
-  btn?: 'default' | 'primary' | 'secondary' | 'bright' | 'light' | 'outline' | 'ghost' | 'link';
+  btn?:
+    | 'default'
+    | 'primary'
+    | 'secondary'
+    | 'bright'
+    | 'light'
+    | 'outline'
+    | 'ghost'
+    | 'transparent'
+    | 'link';
   matrix?: string;
 };
 const catalog: Entry[] = [
@@ -1265,6 +1335,7 @@ async function jumpToComponent(id: string) {
   closeQuick();
   await router.replace(tabLink('components', `#${id}`));
   await nextTick();
+  await reveal(`#${id}`);
   document.getElementById(id)?.scrollIntoView();
 }
 const catalogQuery = ref('');
@@ -1347,7 +1418,7 @@ const devTools = [
     key: 'S',
     switch: 'Show width × height and breakpoint',
     note: 'A corner badge with the window size and the breakpoint, to test layouts at 375, 768 and 1280.',
-    checks: ['phone up to 640 px', 'tablet up to 1024 px', 'desktop above'],
+    checks: ['bands at 480, 768, 1024, 1280 and 1440 px', 'the same scale as the CSS'],
   },
   {
     id: 'audit',
@@ -1383,14 +1454,22 @@ const toc = computed(() => {
       ...colourGroups.map((g) => ({ id: g.id, name: g.title })),
       { id: 'type', name: 'Type' },
       { id: 'space', name: 'Space, radius, shadow' },
-    ];
-  if (tab.value === 'elements')
-    return [
-      { id: 'el-usage', name: 'In use' },
+      { id: 'el-usage', name: 'Tags' },
       ...elementGroups.map((g) => ({ id: g.id, name: g.title })),
       { id: 'el-index', name: 'All tags' },
+      { id: 'theme-tokens', name: 'Theme tokens' },
+      { id: 'shared-controls', name: 'Shared controls' },
     ];
-  if (tab.value === 'components') return levels.map((l) => ({ id: `lvl-${l.id}`, name: l.name }));
+  if (tab.value === 'components')
+    return [
+      ...levels
+        .filter((l) => ['all', l.id].includes(componentFilter.value))
+        .map((l) => ({ id: `lvl-${l.id}`, name: l.name })),
+      ...(componentFilter.value === 'site'
+        ? siteSections.value.map((x) => ({ id: `site-${x.id}`, name: x.name }))
+        : []),
+      { id: 'catalog', name: 'Base List' },
+    ];
   if (tab.value === 'tools')
     return [
       ...(galleryLink ? [{ id: 't-gallery', name: 'Source gallery' }] : []),
@@ -1398,8 +1477,47 @@ const toc = computed(() => {
       ...devTools.map((t) => ({ id: `t-${t.id}`, name: t.name })),
       { id: 't-settings', name: 'Setting and shortcuts' },
     ];
-  return tab.value === 'catalog' ? [{ id: 'catalog', name: 'Base List' }] : [];
+  return [];
 });
+
+// A site block that fails to render shows its own message card instead of breaking the panel.
+const SiteSlot = defineComponent({
+  props: { name: { type: String, required: true } },
+  setup(props, { slots }) {
+    const failed = ref('');
+    onErrorCaptured((err) => {
+      failed.value = err instanceof Error ? err.message : String(err);
+      return false;
+    });
+    const failedCard = () =>
+      h('div', { class: 'block-error', role: 'alert' }, [
+        h('p', { class: 'label' }, `Could not show ${props.name}`),
+        h('p', { class: 'note' }, failed.value),
+      ]);
+    return () => {
+      if (failed.value) return failedCard();
+      try {
+        return slots.default?.() ?? null;
+      } catch (err) {
+        failed.value = err instanceof Error ? err.message : String(err);
+        return failedCard();
+      }
+    };
+  },
+});
+
+// A site version is matched by the card's ID, or by its component name for the first card of that component.
+function variantName(e: { id: string; component: string }, slots: Record<string, unknown>) {
+  if (slots[e.id]) return e.id;
+  const first = catalog.find((x) => x.component === e.component);
+  return first?.id === e.id && slots[e.component] ? e.component : '';
+}
+
+const componentFilters = computed(() => [
+  { id: 'all', name: 'All' },
+  ...levels.map((l) => ({ id: l.id, name: l.name })),
+  ...(siteSections.value.length ? [{ id: 'site', name: 'Site' }] : []),
+]);
 
 // Live demo state.
 const demo = reactive({
@@ -1968,8 +2086,8 @@ const icons = [
             @pointerenter="hoverQuick"
             @pointerleave="quickHover = false"
             @focusout="
-              (event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
+              (event: FocusEvent) => {
+                if (!(event.currentTarget as Node).contains(event.relatedTarget as Node | null)) {
                   quickFocus = false;
                   quickRequested = false;
                   quickQuery = '';
@@ -2117,6 +2235,14 @@ const icons = [
       role="tabpanel"
       aria-labelledby="tab-foundations"
     >
+      <nav class="jump" aria-label="Base sections">
+        <a href="#colours">Colours</a>
+        <a href="#type">Type</a>
+        <a href="#space">Space</a>
+        <a href="#fold-tags">Tags</a>
+        <a href="#fold-tokens">Theme tokens</a>
+        <a href="#fold-controls">Shared controls</a>
+      </nav>
       <section id="colours" class="sec">
         <h2 class="h">Colours</h2>
         <p class="note">
@@ -2230,499 +2356,654 @@ const icons = [
           </div>
         </div>
       </section>
-    </div>
 
-    <!-- Base elements -->
-    <div
-      v-if="visitedTabs.has('elements')"
-      v-show="tab === 'elements'"
-      id="panel-elements"
-      role="tabpanel"
-      aria-labelledby="tab-elements"
-    >
-      <section id="el-usage" class="sec">
-        <h2 class="h">In use <code class="id">TEXT-01</code></h2>
-        <p class="note">
-          A sample page made only of plain HTML elements and <code>base.css</code>. Every block
-          lists its tags in the right margin with what each is for; hover a tag to outline it in the
-          text.
-        </p>
-        <UiSwitch v-model="showTags" label="Outline every element" />
-        <div ref="usage" class="usage" :class="{ '-tags': showTags }">
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <nav aria-label="Breadcrumb">
-                <ol class="crumbs">
-                  <li><a href="#el-usage">Home</a></li>
-                  <li><a href="#el-usage">Services</a></li>
-                  <li aria-current="page">Full service</li>
-                </ol>
-              </nav>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[0]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <hgroup>
-                <h2>Full service in one visit</h2>
-                <p class="lead">
-                  We check, clean and adjust everything, then hand it back ready to use. The price
-                  is fixed before we start.
-                </p>
-              </hgroup>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[1]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <p>
-                A full service is the simplest way to keep things running: one visit, one
-                <dfn>fixed price</dfn>, no surprises. We <strong>check every part</strong>, replace
-                only what is worn and tell you <em>before</em> we touch anything that costs extra.
-                Most customers come back once a year, usually in
-                <time datetime="2026-03">March</time>, before the busy season starts.
-              </p>
-              <p>
-                Prices on this page include <abbr title="Value-added tax">VAT</abbr>. Parts are
-                charged separately and listed in your report, for example a new chain at
-                <data value="24">$24</data> or brake pads at <data value="18">$18</data>. If you
-                prefer, we keep the old parts for you to see.
-                <mark>Booking a day ahead</mark> usually gets you a same-day slot.
-              </p>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[2]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <p>
-                As one customer put it, <q>it felt like getting a new one back</q>. The
-                <cite>Workshop Guide 2026</cite> recommends a full check every 1,500 km<sup>*</sup>;
-                our notes use the formula <var>km</var> ÷ 1,500 = services per year. In the booking
-                tool, press <kbd>Enter</kbd> to confirm and the screen shows <samp>Booked</samp>.
-                Developers can add the widget with <code>&lt;BookingWidget /&gt;</code>.
-              </p>
-              <p>
-                <small
-                  >* Or every 12 months, whichever comes first. Old price: <s>$95</s>, now $80. Text
-                  added after review: <ins>parts listed separately</ins>; text removed:
-                  <del>parts included</del>. Words in <b>bold</b> and <i>italic</i> without extra
-                  meaning, and an <u>annotated</u> word.</small
-                >
-              </p>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[3]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <p>
-                <small
-                  >Updated <time datetime="2026-11-26">26 November 2026</time> · 4 min read</small
-                >
-              </p>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[4]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <section aria-labelledby="u-included">
-                <h3 id="u-included">What is included</h3>
-                <p>
-                  Every service follows the same checklist. We
-                  <strong>never start extra work</strong> without asking, and <em>you</em> get a
-                  short report with photos. Read the <a href="#el-usage">full checklist</a> or the
-                  <abbr title="Frequently asked questions">FAQ</abbr>.
-                </p>
-                <ul>
-                  <li>Inspection of every moving part</li>
-                  <li>Cleaning and lubrication</li>
-                  <li>
-                    Adjustment and a final test
-                    <ul>
-                      <li>Brakes</li>
-                      <li>Gears</li>
-                    </ul>
-                  </li>
-                </ul>
-              </section>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[5]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <h4>How it works</h4>
-              <ol>
-                <li>Book a time online or by phone.</li>
-                <li>Drop it off; we confirm the price.</li>
-                <li>Pick it up the same day.</li>
-              </ol>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[6]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <figure>
-                <img :src="photo" alt="Grey mountains under a pale sun" width="1200" height="800" />
-                <figcaption>A figure: the photo with its caption.</figcaption>
-              </figure>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[7]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <table>
-                <caption>
-                  Prices include tax
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Service</th>
-                    <th scope="col">Time</th>
-                    <th scope="col">Price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Express</td>
-                    <td>45 min</td>
-                    <td><del>$45</del> <ins>$35</ins></td>
-                  </tr>
-                  <tr>
-                    <td>Full</td>
-                    <td>2 h</td>
-                    <td>$80</td>
-                  </tr>
-                  <tr>
-                    <td>Custom</td>
-                    <td>On request</td>
-                    <td>Quote</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[8]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <blockquote cite="https://example.com/reviews">
-                <p>
-                  Clear price, done the same day and everything explained.
-                  <mark>Exactly what I needed.</mark>
-                </p>
-                <cite>Anna R., customer since 2024</cite>
-              </blockquote>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[9]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <details open>
-                <summary>How long does it take?</summary>
-                <p>
-                  Most services are ready the same day. Press <kbd>Ctrl</kbd> + <kbd>F</kbd> to
-                  search this page.
-                </p>
-              </details>
-              <details>
-                <summary>Can I wait while you work?</summary>
-                <p>Yes, the express service takes under an hour.</p>
-              </details>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[10]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <dl>
-                <dt>Time</dt>
-                <dd>2 hours</dd>
-                <dt>Price</dt>
-                <dd>from $35</dd>
-                <dt>Warranty</dt>
-                <dd>3 months</dd>
-              </dl>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[11]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <p>
-                Booked this week <meter value="0.7">70%</meter> · code <code>FIRST10</code> · output
-                <samp>OK</samp>
-              </p>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[12]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <hr />
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[13]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <form onsubmit="return false;" aria-label="Book a visit">
-                <fieldset>
-                  <legend>Book a visit</legend>
-                  <p>
-                    <label for="u-name">Name</label
-                    ><input id="u-name" autocomplete="name" placeholder="Your name" />
-                  </p>
-                  <p>
-                    <label for="u-service">Service</label>
-                    <select id="u-service">
-                      <option>Express</option>
-                      <option>Full</option>
-                      <option>Custom</option>
-                    </select>
-                  </p>
-                  <p>
-                    <label for="u-note">Note</label
-                    ><textarea id="u-note" placeholder="Anything we should know?"></textarea>
-                  </p>
-                  <p>
-                    <label><input type="checkbox" checked /> Send me a reminder</label>
-                  </p>
-                </fieldset>
-                <p><button type="submit">Book</button> <output>Estimated: $80</output></p>
-              </form>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[14]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-          <div
-            class="tagged"
-            @mouseover="hlOn"
-            @focusin="hlOn"
-            @mouseleave="hlOff"
-            @focusout="hlOff"
-          >
-            <div class="sample">
-              <footer>
-                <address>
-                  Example Workshop<br />1 Main Street<br /><a href="tel:+10000000000"
-                    >+1 000 000 0000</a
-                  >
-                </address>
-              </footer>
-            </div>
-            <div class="tag-list">
-              <span v-for="t in usageTags[15]" :key="t" class="tagline"
-                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
-              >
-            </div>
-          </div>
-        </div>
-      </section>
-      <section v-for="g in elementGroups" :id="g.id" :key="g.id" class="sec">
-        <h2 class="h">{{ g.title }}</h2>
-        <p class="note">{{ g.note }}</p>
-        <div
-          v-for="(it, i) in g.items"
-          :key="i"
-          class="tagged"
-          @mouseover="hlOn"
-          @focusin="hlOn"
-          @mouseleave="hlOff"
-          @focusout="hlOff"
-        >
-          <pre v-if="it.code" class="sample -code"><code>{{ it.html }}</code></pre>
-          <!-- eslint-disable-next-line vue/no-v-html -- static markup written in this file -->
-          <div v-else class="sample" v-html="it.html" />
-          <div class="tag-list">
-            <span v-for="[t, d] in it.tags" :key="t" class="tagline"
-              ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ d }}</span
+      <!-- Tags, tokens and shared controls, folded -->
+      <details id="fold-tags" class="fold">
+        <summary class="fold-title">Tags</summary>
+        <section id="el-usage" class="sec">
+          <h2 class="h">In use <code class="id">TEXT-01</code></h2>
+          <p class="note">
+            A sample page made only of plain HTML elements and <code>base.css</code>. Every block
+            lists its tags in the right margin with what each is for; hover a tag to outline it in
+            the text.
+          </p>
+          <UiSwitch v-model="showTags" label="Outline every element" />
+          <div ref="usage" class="usage" :class="{ '-tags': showTags }">
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
             >
-            <UiCopyButton :value="it.html" label="HTML of this sample" />
-          </div>
-        </div>
-      </section>
-
-      <section id="el-index" class="sec">
-        <h2 class="h">All tags <code class="id">TAGS-01</code></h2>
-        <p class="note">
-          Every HTML element on this page with what it is for. Copy the tag or its description;
-          hover a tag under a sample to outline it there.
-        </p>
-        <label class="search">
-          <span class="sr">Filter tags</span>
-          <input v-model="tagQuery" type="search" placeholder="Filter: table, link, form…" />
-        </label>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Tag</th>
-              <th scope="col">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in tagRows" :key="r.tag">
-              <td>
-                <span class="row">
-                  <code>&lt;{{ r.tag }}&gt;</code>
-                  <UiCopyButton :value="`<${r.tag}>`" :label="`tag ${r.tag}`" />
-                </span>
-              </td>
-              <td>
-                <span class="row">
-                  {{ r.desc }}
-                  <UiCopyButton
-                    :value="`<${r.tag}> — ${r.desc}`"
-                    :label="`description of ${r.tag}`"
+              <div class="sample">
+                <nav aria-label="Breadcrumb">
+                  <ol class="crumbs">
+                    <li><a href="#el-usage">Home</a></li>
+                    <li><a href="#el-usage">Services</a></li>
+                    <li aria-current="page">Full service</li>
+                  </ol>
+                </nav>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[0]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <hgroup>
+                  <h2>Full service in one visit</h2>
+                  <p class="lead">
+                    We check, clean and adjust everything, then hand it back ready to use. The price
+                    is fixed before we start.
+                  </p>
+                </hgroup>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[1]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <p>
+                  A full service is the simplest way to keep things running: one visit, one
+                  <dfn>fixed price</dfn>, no surprises. We <strong>check every part</strong>,
+                  replace only what is worn and tell you <em>before</em> we touch anything that
+                  costs extra. Most customers come back once a year, usually in
+                  <time datetime="2026-03">March</time>, before the busy season starts.
+                </p>
+                <p>
+                  Prices on this page include <abbr title="Value-added tax">VAT</abbr>. Parts are
+                  charged separately and listed in your report, for example a new chain at
+                  <data value="24">$24</data> or brake pads at <data value="18">$18</data>. If you
+                  prefer, we keep the old parts for you to see.
+                  <mark>Booking a day ahead</mark> usually gets you a same-day slot.
+                </p>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[2]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <p>
+                  As one customer put it, <q>it felt like getting a new one back</q>. The
+                  <cite>Workshop Guide 2026</cite> recommends a full check every 1,500
+                  km<sup>*</sup>; our notes use the formula <var>km</var> ÷ 1,500 = services per
+                  year. In the booking tool, press <kbd>Enter</kbd> to confirm and the screen shows
+                  <samp>Booked</samp>. Developers can add the widget with
+                  <code>&lt;BookingWidget /&gt;</code>.
+                </p>
+                <p>
+                  <small
+                    >* Or every 12 months, whichever comes first. Old price: <s>$95</s>, now $80.
+                    Text added after review: <ins>parts listed separately</ins>; text removed:
+                    <del>parts included</del>. Words in <b>bold</b> and <i>italic</i> without extra
+                    meaning, and an <u>annotated</u> word.</small
+                  >
+                </p>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[3]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <p>
+                  <small
+                    >Updated <time datetime="2026-11-26">26 November 2026</time> · 4 min read</small
+                  >
+                </p>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[4]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <section aria-labelledby="u-included">
+                  <h3 id="u-included">What is included</h3>
+                  <p>
+                    Every service follows the same checklist. We
+                    <strong>never start extra work</strong> without asking, and <em>you</em> get a
+                    short report with photos. Read the <a href="#el-usage">full checklist</a> or the
+                    <abbr title="Frequently asked questions">FAQ</abbr>.
+                  </p>
+                  <ul>
+                    <li>Inspection of every moving part</li>
+                    <li>Cleaning and lubrication</li>
+                    <li>
+                      Adjustment and a final test
+                      <ul>
+                        <li>Brakes</li>
+                        <li>Gears</li>
+                      </ul>
+                    </li>
+                  </ul>
+                </section>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[5]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <h4>How it works</h4>
+                <ol>
+                  <li>Book a time online or by phone.</li>
+                  <li>Drop it off; we confirm the price.</li>
+                  <li>Pick it up the same day.</li>
+                </ol>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[6]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <figure>
+                  <img
+                    :src="photo"
+                    alt="Grey mountains under a pale sun"
+                    width="1200"
+                    height="800"
                   />
-                </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+                  <figcaption>A figure: the photo with its caption.</figcaption>
+                </figure>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[7]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <table>
+                  <caption>
+                    Prices include tax
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Service</th>
+                      <th scope="col">Time</th>
+                      <th scope="col">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Express</td>
+                      <td>45 min</td>
+                      <td><del>$45</del> <ins>$35</ins></td>
+                    </tr>
+                    <tr>
+                      <td>Full</td>
+                      <td>2 h</td>
+                      <td>$80</td>
+                    </tr>
+                    <tr>
+                      <td>Custom</td>
+                      <td>On request</td>
+                      <td>Quote</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[8]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <blockquote cite="https://example.com/reviews">
+                  <p>
+                    Clear price, done the same day and everything explained.
+                    <mark>Exactly what I needed.</mark>
+                  </p>
+                  <cite>Anna R., customer since 2024</cite>
+                </blockquote>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[9]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <details open>
+                  <summary>How long does it take?</summary>
+                  <p>
+                    Most services are ready the same day. Press <kbd>Ctrl</kbd> + <kbd>F</kbd> to
+                    search this page.
+                  </p>
+                </details>
+                <details>
+                  <summary>Can I wait while you work?</summary>
+                  <p>Yes, the express service takes under an hour.</p>
+                </details>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[10]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <dl>
+                  <dt>Time</dt>
+                  <dd>2 hours</dd>
+                  <dt>Price</dt>
+                  <dd>from $35</dd>
+                  <dt>Warranty</dt>
+                  <dd>3 months</dd>
+                </dl>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[11]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <p>
+                  Booked this week <meter value="0.7">70%</meter> · code <code>FIRST10</code> ·
+                  output
+                  <samp>OK</samp>
+                </p>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[12]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <hr />
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[13]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <form onsubmit="return false;" aria-label="Book a visit">
+                  <fieldset>
+                    <legend>Book a visit</legend>
+                    <p>
+                      <label for="u-name">Name</label
+                      ><input id="u-name" autocomplete="name" placeholder="Your name" />
+                    </p>
+                    <p>
+                      <label for="u-service">Service</label>
+                      <select id="u-service">
+                        <option>Express</option>
+                        <option>Full</option>
+                        <option>Custom</option>
+                      </select>
+                    </p>
+                    <p>
+                      <label for="u-note">Note</label
+                      ><textarea id="u-note" placeholder="Anything we should know?"></textarea>
+                    </p>
+                    <p>
+                      <label><input type="checkbox" checked /> Send me a reminder</label>
+                    </p>
+                  </fieldset>
+                  <p><button type="submit">Book</button> <output>Estimated: $80</output></p>
+                </form>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[14]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+            <div
+              class="tagged"
+              @mouseover="hlOn"
+              @focusin="hlOn"
+              @mouseleave="hlOff"
+              @focusout="hlOff"
+            >
+              <div class="sample">
+                <footer>
+                  <address>
+                    Example Workshop<br />1 Main Street<br /><a href="tel:+10000000000"
+                      >+1 000 000 0000</a
+                    >
+                  </address>
+                </footer>
+              </div>
+              <div class="tag-list">
+                <span v-for="t in usageTags[15]" :key="t" class="tagline"
+                  ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ tagDesc[t] }}</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+        <section v-for="g in elementGroups" :id="g.id" :key="g.id" class="sec">
+          <h2 class="h">{{ g.title }}</h2>
+          <p class="note">{{ g.note }}</p>
+          <div
+            v-for="(it, i) in g.items"
+            :key="i"
+            class="tagged"
+            @mouseover="hlOn"
+            @focusin="hlOn"
+            @mouseleave="hlOff"
+            @focusout="hlOff"
+          >
+            <pre v-if="it.code" class="sample -code"><code>{{ it.html }}</code></pre>
+            <!-- eslint-disable-next-line vue/no-v-html -- static markup written in this file -->
+            <div v-else class="sample" v-html="it.html" />
+            <div class="tag-list">
+              <span v-for="[t, d] in it.tags" :key="t" class="tagline"
+                ><code :data-tag="t" tabindex="0">&lt;{{ t }}&gt;</code> {{ d }}</span
+              >
+              <UiCopyButton :value="it.html" label="HTML of this sample" />
+            </div>
+          </div>
+        </section>
+
+        <section id="el-index" class="sec">
+          <h2 class="h">All tags <code class="id">TAGS-01</code></h2>
+          <p class="note">
+            Every HTML element on this page with what it is for. Copy the tag or its description;
+            hover a tag under a sample to outline it there.
+          </p>
+          <label class="search">
+            <span class="sr">Filter tags</span>
+            <input v-model="tagQuery" type="search" placeholder="Filter: table, link, form…" />
+          </label>
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Tag</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in tagRows" :key="r.tag">
+                <td>
+                  <span class="row">
+                    <code>&lt;{{ r.tag }}&gt;</code>
+                    <UiCopyButton :value="`<${r.tag}>`" :label="`tag ${r.tag}`" />
+                  </span>
+                </td>
+                <td>
+                  <span class="row">
+                    {{ r.desc }}
+                    <UiCopyButton
+                      :value="`<${r.tag}> — ${r.desc}`"
+                      :label="`description of ${r.tag}`"
+                    />
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </details>
+      <details id="fold-tokens" class="fold">
+        <summary class="fold-title">Theme tokens</summary>
+        <section id="theme-tokens" class="sec">
+          <h2 class="h">Theme tokens</h2>
+          <p class="note">
+            Base declarations, project assignments, and the current value on this page.
+          </p>
+          <label class="search">
+            <span class="sr">Filter theme tokens</span>
+            <input v-model="tokenQuery" type="search" placeholder="Filter tokens…" />
+          </label>
+          <div ref="baseTokenProbe" data-token-values="base" hidden />
+          <div class="table-wrap">
+            <table class="table tokens">
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">Base UI</th>
+                  <th v-if="themeSource" scope="col">{{ themeLabel || 'Project' }}</th>
+                  <th scope="col">Current value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in tokenRows" :key="row.name">
+                  <th scope="row" class="token-name">
+                    <div class="token-value">
+                      <code>{{ row.name }}</code>
+                      <UiCopyButton :value="row.name" :label="`Copy ${row.name}`" />
+                    </div>
+                  </th>
+                  <td>
+                    <div class="token-value">
+                      <span
+                        v-if="row.baseColor"
+                        class="token-swatch"
+                        :style="{ backgroundColor: row.baseColor }"
+                        aria-hidden="true"
+                      />
+                      <code v-if="row.base">{{ row.base }}</code><span v-else>—</span>
+                    </div>
+                  </td>
+                  <td v-if="themeSource">
+                    <code v-if="row.project">{{ row.project }}</code><span v-else>Inherited</span>
+                  </td>
+                  <td>
+                    <div class="token-value">
+                      <span
+                        v-if="row.liveColor"
+                        class="token-swatch"
+                        :style="{ backgroundColor: row.liveColor }"
+                        aria-hidden="true"
+                      />
+                      <code v-if="row.live">{{ row.live }}</code><span v-else>—</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="!tokenRows.length" class="note" role="status">No matching tokens.</p>
+        </section>
+      </details>
+      <details id="fold-controls" class="fold">
+        <summary class="fold-title">Shared controls</summary>
+        <section
+          id="shared-controls"
+          class="sec theme-preview"
+          aria-label="Compare shared control themes"
+        >
+          <h2 class="h">Shared controls <code class="id">BTN-01 · FIELD-01 · SELECT-01</code></h2>
+          <p class="note">
+            Click a theme value to edit the preview. Clear it to restore the theme value.
+          </p>
+          <label class="theme-picker">
+            <span>Preview theme</span>
+            <select v-model="buttonTheme">
+              <option value="project">{{ themeLabel || 'Current theme' }}</option>
+              <option value="base">Base UI</option>
+            </select>
+          </label>
+          <div
+            class="stage theme-samples"
+            :data-button-theme="buttonTheme"
+            :style="buttonTheme === 'project' ? buttonOverrides : undefined"
+          >
+            <div v-for="size in btnSizes" :key="size.size" class="theme-controls">
+              <strong>{{ size.label }}</strong>
+              <UiButton :size="size.size === 'md' ? undefined : size.size">Continue</UiButton>
+              <UiField
+                :size="size.size === 'md' ? undefined : size.size"
+                label="Name"
+                placeholder="Anna Ruiz"
+              />
+              <UiSelect
+                :size="size.size === 'md' ? undefined : size.size"
+                label="City"
+                :options="cities"
+              />
+            </div>
+          </div>
+          <div class="theme-probes" aria-hidden="true" inert>
+            <div ref="buttonBase" data-button-theme="base"><UiButton>Continue</UiButton></div>
+            <div ref="buttonProject" :style="buttonOverrides"><UiButton>Continue</UiButton></div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Token</th>
+                  <th scope="col">Base UI</th>
+                  <th scope="col">{{ themeLabel || 'Current theme' }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, index) in buttonRows" :key="row.name">
+                  <th scope="row">
+                    <code>{{ row.name }}</code>
+                  </th>
+                  <td>{{ buttonValues.base[index] || '—' }}</td>
+                  <td>
+                    <template v-if="editingToken?.name === row.name">
+                      <input
+                        :ref="(element) => (tokenInput = element as HTMLInputElement | null)"
+                        class="token-input"
+                        type="text"
+                        :value="tokenDraft"
+                        :aria-label="`Edit ${row.name}`"
+                        :aria-invalid="tokenDraftInvalid || undefined"
+                        @input="changeButtonToken(row, ($event.target as HTMLInputElement).value)"
+                        @keydown.enter.prevent="!tokenDraftInvalid && finishButtonToken()"
+                        @keydown.esc.prevent="finishButtonToken(true)"
+                        @blur="finishButtonToken()"
+                      />
+                      <small v-if="tokenDraftInvalid" class="token-error" role="status"
+                        >Enter a valid CSS value.</small
+                      >
+                    </template>
+                    <button
+                      v-else
+                      type="button"
+                      class="token-edit"
+                      :aria-label="`Edit ${row.name}`"
+                      @click="editButtonToken(row, index)"
+                    >
+                      {{ buttonValues.project[index] || '—' }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </details>
     </div>
 
     <!-- Components -->
@@ -2733,14 +3014,35 @@ const icons = [
       role="tabpanel"
       aria-labelledby="tab-components"
     >
-      <section v-for="l in levels" :id="`lvl-${l.id}`" :key="l.id" class="sec">
+      <div class="row toolbar filters" role="group" aria-label="Show components">
+        <button
+          v-for="f in componentFilters"
+          :key="f.id"
+          type="button"
+          class="chip"
+          :aria-pressed="componentFilter === f.id"
+          @click="componentFilter = f.id"
+        >
+          {{ f.name }}
+        </button>
+      </div>
+      <section
+        v-for="l in levels.filter(
+          (x) =>
+            (componentFilter === 'all' || componentFilter === x.id) &&
+            catalog.some((e) => e.level === x.id),
+        )"
+        :id="`lvl-${l.id}`"
+        :key="l.id"
+        class="sec"
+      >
         <h2 class="h">{{ l.name }}</h2>
         <p class="note">{{ l.note }}</p>
         <article
           v-for="e in catalog.filter((x) => x.level === l.id)"
           :id="e.id"
           :key="e.id"
-          class="spec"
+          :class="['spec', variantName(e, $slots) && '-site']"
         >
           <header class="plate">
             <div class="plate-top">
@@ -3297,8 +3599,90 @@ const icons = [
                 @close="demo.lightbox = false"
               />
             </template>
+            <div v-if="variantName(e, $slots)" class="site-variant">
+              <p class="label">Site version</p>
+              <SiteSlot :name="e.id">
+                <slot :name="variantName(e, $slots)" />
+              </SiteSlot>
+            </div>
           </div>
         </article>
+      </section>
+
+      <!-- The site's own sections, after the package components -->
+      <section
+        v-for="x in componentFilter === 'site' ? siteSections : []"
+        :id="`site-${x.id}`"
+        :key="x.id"
+        class="sec"
+      >
+        <h2 class="h">{{ x.name }}</h2>
+        <SiteSlot :name="x.id">
+          <slot :name="x.id" />
+        </SiteSlot>
+      </section>
+
+      <!-- Catalog -->
+      <section id="catalog" class="sec">
+        <h2 class="h">Base List</h2>
+        <p class="note">
+          One row per pattern ID. Copy a single cell, a whole row, or the full table as Markdown for
+          a task or a pull request.
+        </p>
+        <div class="row toolbar">
+          <label class="search">
+            <span class="sr">Filter components</span>
+            <input
+              v-model="catalogQuery"
+              type="search"
+              placeholder="Filter: button, form, molecule…"
+            />
+          </label>
+          <UiCopyButton :value="catalogMarkdown" label="catalog as Markdown" text="Copy table" />
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Level</th>
+                <th scope="col">Component</th>
+                <th scope="col">Classes</th>
+                <th scope="col">Description</th>
+                <th scope="col"><span class="sr">Copy row</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="e in catalogRows" :key="e.id">
+                <td>
+                  <span class="row"
+                    ><a :href="`?tab=components#${e.id}`"
+                      ><code>{{ e.id }}</code></a
+                    ><UiCopyButton :value="e.id" :label="`ID ${e.id}`"
+                  /></span>
+                </td>
+                <td>
+                  {{ e.name }}
+                </td>
+                <td>{{ e.level }}</td>
+                <td>
+                  <code>{{ e.component }}</code>
+                </td>
+                <td>
+                  <span class="row"
+                    ><code>{{ e.classes }}</code
+                    ><UiCopyButton :value="e.classes" :label="`classes of ${e.id}`"
+                  /></span>
+                </td>
+                <td>
+                  {{ e.description }}
+                </td>
+                <td><UiCopyButton :value="card(e)" :label="`card of ${e.id}`" text="Row" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
 
@@ -3392,248 +3776,6 @@ const icons = [
         </table>
       </section>
     </div>
-
-    <div
-      v-if="visitedTabs.has('tokens')"
-      v-show="tab === 'tokens'"
-      id="panel-tokens"
-      role="tabpanel"
-      aria-labelledby="tab-tokens"
-    >
-      <section class="sec">
-        <h2 class="h">Theme tokens</h2>
-        <p class="note">
-          Base declarations, project assignments, and the current value on this page.
-        </p>
-        <label class="search">
-          <span class="sr">Filter theme tokens</span>
-          <input v-model="tokenQuery" type="search" placeholder="Filter tokens…" />
-        </label>
-        <div ref="baseTokenProbe" data-token-values="base" hidden />
-        <div class="table-wrap">
-          <table class="table tokens">
-            <thead>
-              <tr>
-                <th scope="col">Variable</th>
-                <th scope="col">Base UI</th>
-                <th v-if="themeSource" scope="col">{{ themeLabel || 'Project' }}</th>
-                <th scope="col">Current value</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in tokenRows" :key="row.name">
-                <th scope="row" class="token-name">
-                  <div class="token-value">
-                    <code>{{ row.name }}</code>
-                    <UiCopyButton :value="row.name" :label="`Copy ${row.name}`" />
-                  </div>
-                </th>
-                <td>
-                  <div class="token-value">
-                    <span
-                      v-if="row.baseColor"
-                      class="token-swatch"
-                      :style="{ backgroundColor: row.baseColor }"
-                      aria-hidden="true"
-                    />
-                    <code v-if="row.base">{{ row.base }}</code><span v-else>—</span>
-                  </div>
-                </td>
-                <td v-if="themeSource">
-                  <code v-if="row.project">{{ row.project }}</code><span v-else>Inherited</span>
-                </td>
-                <td>
-                  <div class="token-value">
-                    <span
-                      v-if="row.liveColor"
-                      class="token-swatch"
-                      :style="{ backgroundColor: row.liveColor }"
-                      aria-hidden="true"
-                    />
-                    <code v-if="row.live">{{ row.live }}</code><span v-else>—</span>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-if="!tokenRows.length" class="note" role="status">No matching tokens.</p>
-      </section>
-    </div>
-
-    <!-- Catalog -->
-    <div
-      v-if="visitedTabs.has('catalog')"
-      v-show="tab === 'catalog'"
-      id="panel-catalog"
-      role="tabpanel"
-      aria-labelledby="tab-catalog"
-    >
-      <section id="catalog" class="sec">
-        <h2 class="h">Base List</h2>
-        <p class="note">
-          One row per pattern ID. Copy a single cell, a whole row, or the full table as Markdown for
-          a task or a pull request.
-        </p>
-        <div class="row toolbar">
-          <label class="search">
-            <span class="sr">Filter components</span>
-            <input
-              v-model="catalogQuery"
-              type="search"
-              placeholder="Filter: button, form, molecule…"
-            />
-          </label>
-          <UiCopyButton :value="catalogMarkdown" label="catalog as Markdown" text="Copy table" />
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">ID</th>
-                <th scope="col">Name</th>
-                <th scope="col">Level</th>
-                <th scope="col">Component</th>
-                <th scope="col">Classes</th>
-                <th scope="col">Description</th>
-                <th scope="col"><span class="sr">Copy row</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="e in catalogRows" :key="e.id">
-                <td>
-                  <span class="row"
-                    ><a :href="`?tab=components#${e.id}`"
-                      ><code>{{ e.id }}</code></a
-                    ><UiCopyButton :value="e.id" :label="`ID ${e.id}`"
-                  /></span>
-                </td>
-                <td>
-                  {{ e.name }}
-                </td>
-                <td>{{ e.level }}</td>
-                <td>
-                  <code>{{ e.component }}</code>
-                </td>
-                <td>
-                  <span class="row"
-                    ><code>{{ e.classes }}</code
-                    ><UiCopyButton :value="e.classes" :label="`classes of ${e.id}`"
-                  /></span>
-                </td>
-                <td>
-                  {{ e.description }}
-                </td>
-                <td><UiCopyButton :value="card(e)" :label="`card of ${e.id}`" text="Row" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-    <div
-      v-if="visitedTabs.has('component-theme')"
-      v-show="tab === 'component-theme'"
-      id="panel-component-theme"
-      role="tabpanel"
-      aria-labelledby="tab-component-theme"
-    >
-      <section class="sec theme-preview" aria-label="Compare shared control themes">
-        <h2 class="h">Shared controls <code class="id">BTN-01 · FIELD-01 · SELECT-01</code></h2>
-        <p class="note">
-          Click a theme value to edit the preview. Clear it to restore the theme value.
-        </p>
-        <label class="theme-picker">
-          <span>Preview theme</span>
-          <select v-model="buttonTheme">
-            <option value="project">{{ themeLabel || 'Current theme' }}</option>
-            <option value="base">Base UI</option>
-          </select>
-        </label>
-        <div
-          class="stage theme-samples"
-          :data-button-theme="buttonTheme"
-          :style="buttonTheme === 'project' ? buttonOverrides : undefined"
-        >
-          <div v-for="size in btnSizes" :key="size.size" class="theme-controls">
-            <strong>{{ size.label }}</strong>
-            <UiButton :size="size.size === 'md' ? undefined : size.size">Continue</UiButton>
-            <UiField
-              :size="size.size === 'md' ? undefined : size.size"
-              label="Name"
-              placeholder="Anna Ruiz"
-            />
-            <UiSelect
-              :size="size.size === 'md' ? undefined : size.size"
-              label="City"
-              :options="cities"
-            />
-          </div>
-        </div>
-        <div class="theme-probes" aria-hidden="true" inert>
-          <div ref="buttonBase" data-button-theme="base"><UiButton>Continue</UiButton></div>
-          <div ref="buttonProject" :style="buttonOverrides"><UiButton>Continue</UiButton></div>
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Token</th>
-                <th scope="col">Base UI</th>
-                <th scope="col">{{ themeLabel || 'Current theme' }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, index) in buttonRows" :key="row.name">
-                <th scope="row">
-                  <code>{{ row.name }}</code>
-                </th>
-                <td>{{ buttonValues.base[index] || '—' }}</td>
-                <td>
-                  <template v-if="editingToken?.name === row.name">
-                    <input
-                      :ref="(element) => (tokenInput = element as HTMLInputElement | null)"
-                      class="token-input"
-                      type="text"
-                      :value="tokenDraft"
-                      :aria-label="`Edit ${row.name}`"
-                      :aria-invalid="tokenDraftInvalid || undefined"
-                      @input="changeButtonToken(row, ($event.target as HTMLInputElement).value)"
-                      @keydown.enter.prevent="!tokenDraftInvalid && finishButtonToken()"
-                      @keydown.esc.prevent="finishButtonToken(true)"
-                      @blur="finishButtonToken()"
-                    />
-                    <small v-if="tokenDraftInvalid" class="token-error" role="status"
-                      >Enter a valid CSS value.</small
-                    >
-                  </template>
-                  <button
-                    v-else
-                    type="button"
-                    class="token-edit"
-                    :aria-label="`Edit ${row.name}`"
-                    @click="editButtonToken(row, index)"
-                  >
-                    {{ buttonValues.project[index] || '—' }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <div
-      v-for="section in extraTabs.filter((entry) => visitedTabs.has(entry.id))"
-      v-show="tab === section.id"
-      :id="`panel-${section.id}`"
-      :key="section.id"
-      role="tabpanel"
-      :aria-labelledby="`tab-${section.id}`"
-    >
-      <slot :name="section.id" />
-    </div>
   </main>
 </template>
 
@@ -3645,6 +3787,63 @@ const icons = [
 }
 .bb .intro {
   padding-bottom: var(--space-3);
+}
+.bb .jump {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2);
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+}
+.bb #panel-foundations :is(.sec, .group, .fold) {
+  scroll-margin-block-start: 3.5rem; /* below the sticky links */
+}
+@media (max-width: 480px) {
+  .bb #panel-foundations :is(.sec, .group, .fold) {
+    scroll-margin-block-start: 5.5rem; /* the links take two lines */
+  }
+}
+.bb .fold {
+  margin-block: var(--space-6);
+}
+.bb .fold-title {
+  cursor: pointer;
+  font-family: var(--font-serif, inherit);
+  font-size: var(--text-xl);
+  padding-block: var(--space-2);
+}
+.bb .block-error {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--color-surface);
+}
+.bb .spec.-site {
+  border-color: var(--color-brand);
+}
+.bb .row.filters {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.bb .filters .chip {
+  inline-size: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink-700);
+  font: inherit;
+  cursor: pointer;
+}
+.bb .filters .chip[aria-pressed='true'] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-brand-contrast);
 }
 .bb .controls {
   --icon-size: 1.25rem;
@@ -3744,16 +3943,7 @@ const icons = [
     display: none;
   }
 }
-.bb
-  > :is(
-    #panel-foundations,
-    #panel-elements,
-    #panel-components,
-    #panel-tools,
-    #panel-catalog,
-    #panel-tokens,
-    #panel-component-theme
-  ) {
+.bb > :is(#panel-foundations, #panel-components, #panel-tools) {
   --brandbook-step: 0.25rem;
   --space-1: var(--brandbook-step);
   --space-2: calc(2 * var(--brandbook-step));
@@ -4222,7 +4412,7 @@ const icons = [
   gap: var(--space-2);
 }
 .token-value code {
-  min-width: 0;
+  min-width: 9ch; /* a hex colour stays on one line; the table scrolls on a phone */
 }
 .token-swatch {
   flex: none;

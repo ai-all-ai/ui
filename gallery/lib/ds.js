@@ -191,12 +191,13 @@ export const apply = (root, action, items, outs = [], discard = false) => {
       fs.unlinkSync(done);
       return;
     }
-    const orig = sourceFile(root, item);
+    sourceFile(root, item); // the original is still there
     const target = itemPath(root, { folder: item.folder, name: outName });
-    if (target === orig) {
-      const backup = itemPath(root, item, BACKUP);
+    // Whatever the result replaces is copied first: the original, or another file that already has the result's name.
+    if (fs.existsSync(target)) {
+      const backup = itemPath(root, { folder: item.folder, name: path.basename(target) }, BACKUP);
       ensureDir(backup);
-      if (!fs.existsSync(backup)) fs.copyFileSync(orig, backup);
+      if (!fs.existsSync(backup)) fs.copyFileSync(target, backup);
     }
     fs.renameSync(done, target);
     applied.push(outName);
@@ -285,8 +286,10 @@ export const backgroundMask = (data, width, height, fuzz) => {
   return seen;
 };
 
+const NOT_PROCESSED = 'SVG and animations are not processed';
 const processImage = async (action, src, out, { quality, fuzz }) => {
   const sharp = await loadSharp();
+  if (((await sharp(src).metadata()).pages ?? 1) > 1) throw new Error(NOT_PROCESSED);
   if (action === 'bg') {
     const { data, info } = await sharp(src)
       .ensureAlpha()
@@ -303,7 +306,7 @@ const processImage = async (action, src, out, { quality, fuzz }) => {
       .toFile(out);
     return;
   }
-  let img = sharp(src, { animated: false });
+  let img = sharp(src);
   if (action === 'trim') img = img.trim({ threshold: 10 });
   if (/\.png$/i.test(src)) img = img.png({ compressionLevel: 9, effort: 10 });
   else if (/\.jpe?g$/i.test(src)) img = img.jpeg({ quality, mozjpeg: true, progressive: true });
@@ -322,7 +325,7 @@ export const processItems = async (root, action, items, params = {}) => {
   for (const item of items) {
     const src = sourceFile(root, item);
     if (!RASTER.test(item.name)) {
-      out.push({ ...item, action, error: 'SVG and animations are not processed' });
+      out.push({ ...item, action, error: NOT_PROCESSED });
       continue;
     }
     const outName = resultName(action, item.name);

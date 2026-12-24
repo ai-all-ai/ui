@@ -1,12 +1,20 @@
 <script setup lang="ts">
-// Switch: on/off toggle with role="switch". On and disabled are modifiers.
-defineProps<{ label: string; disabled?: boolean }>();
+// Switch: on/off toggle with role="switch". On and disabled are modifiers. `name` and `value` go to the native input.
+defineProps<{ label: string; name?: string; value?: string; disabled?: boolean }>();
 const model = defineModel<boolean>({ default: false });
 </script>
 
 <template>
   <label class="switch" :class="{ '-on': model, '-disabled': disabled }">
-    <input v-model="model" class="input" type="checkbox" role="switch" :disabled="disabled" />
+    <input
+      v-model="model"
+      class="input"
+      type="checkbox"
+      role="switch"
+      :name="name"
+      :value="value"
+      :disabled="disabled"
+    />
     <span class="track" aria-hidden="true"><span class="thumb" /></span>
     <span class="label">{{ label }}</span>
   </label>

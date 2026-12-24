@@ -66,6 +66,7 @@ function sync() {
   }
 }
 function onClose() {
+  if (!dialog.value) return; // already unmounted
   document.documentElement.style.overflow = scrollLock;
   emit('close');
   opener?.focus?.();
@@ -78,7 +79,9 @@ function onKey(event: KeyboardEvent) {
 watch(() => props.open, sync, { flush: 'post' });
 onMounted(sync);
 onBeforeUnmount(() => {
-  if (props.open) document.documentElement.style.overflow = scrollLock;
+  if (!dialog.value?.open) return;
+  document.documentElement.style.overflow = scrollLock;
+  dialog.value.close(); // removed while open (v-if): the browser returns focus to the opener
 });
 </script>
 

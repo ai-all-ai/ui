@@ -157,6 +157,44 @@ test('@ai.all/ui check still rejects literal rgb colors', (t) => {
   assert.match(r.stdout, /Token Discipline: 1 raw color violation/);
 });
 
+test('@ai.all/ui check reads every style block and requires TypeScript in script setup', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-anatomy-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'app', 'components', 'ui');
+  fs.mkdirSync(dir, { recursive: true });
+  const check = (script, style) => {
+    fs.writeFileSync(
+      path.join(dir, 'UiBox.vue'),
+      `${script}</script>\n<template><div class="box" /></template>\n<style scoped>\n.box { color: var(--color-ink); }\n</style>\n<style>\n${style}\n</style>\n`,
+    );
+    return cp.spawnSync(process.execPath, [CLI, 'check', '--strict'], {
+      cwd: tmp,
+      encoding: 'utf8',
+    });
+  };
+  const good = '<script lang="ts">export type A = 1;</script>\n<script setup lang="ts">';
+  assert.equal(check(good, '/* not #123456 !important */').status, 0);
+  assert.match(check(good, '.box { color: #123456; }').stdout, /Raw color "#123456"/);
+  assert.match(check(good, '.box { color: inherit !important; }').stdout, /Do not use !important/);
+  assert.match(check('<script setup>', '').stdout, /Script must use/);
+  assert.match(check('<script lang="ts">', '').stdout, /Script must use/);
+});
+
+test('@ai.all/ui fails on an unknown command and explains the known ones', () => {
+  const run = (...args) => cp.spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+  assert.equal(run('chek').status, 1);
+  assert.match(run('chek').stderr, /Unknown command: chek/);
+  assert.equal(run('--help').status, 0);
+  assert.equal(run().status, 0);
+});
+
+test('the version is the same in package.json and aiall-pack.json, and the changelog has it', () => {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const { version } = JSON.parse(read('package.json'));
+  assert.equal(JSON.parse(read('aiall-pack.json')).version, version);
+  assert.ok(read('CHANGELOG.md').includes(`## [${version}]`));
+});
+
 test('@ai.all/ui components import nothing from a project', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'components', 'ui'))) {
     const text = fs.readFileSync(path.join(ROOT, 'components', 'ui', f), 'utf8');

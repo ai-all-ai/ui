@@ -4,7 +4,7 @@ The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 pack
 
 ## Applied in every component
 
-- **Root names are short** (`.btn`, `.tabs`, `.counter`, `.pbox`, `.tline`). Variants are dash modifiers (`.btn.-lg`, `.tabs.-pill`).
+- **Root names are short** (`.btn`, `.tabs`, `.counter`, `.pbox`, `.tline`). Variants are dash modifiers (`.btn.-big`, `.tabs.-pill`).
 - **Inner parts are short and selected from the root** (`.counter > .value > .input`, `.tabs > .tab`). Follow the DOM with direct-child combinators where applicable; native nesting uses `& > .part` and `&.-small`.
 - **No BEM**: no `__` element names, no `--` modifiers on elements. `npx @ai.all/ui check` fails on them.
 - **Custom properties use fallbacks when read** (`color: var(--counter-ink, var(--color-ink))`). Do not put defaults on the component root; modifiers may set values they intentionally override.

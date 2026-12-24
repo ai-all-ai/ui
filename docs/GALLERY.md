@@ -48,15 +48,15 @@ Processing never touches the originals. A result is written to `ds/_processed/<a
 
 - **Trim margins:** removes flat borders around the picture (a colour close to the edge colour). No settings.
 - **Remove background:** makes the flat background transparent. Only the single colour connected to the edge is removed. A JPEG becomes a PNG (`name.jpg` → `name.png`). Setting: **Background tolerance**, 4 %, 8 %, 15 % or 25 %; higher removes more shades.
-- **Optimise:** recompresses the file in its own format (PNG, JPEG, WebP or AVIF) at the chosen quality. SVG and animated files are skipped. Setting: **JPEG quality**, 60, 70, 80 or 90.
+- **Optimise:** recompresses the file in its own format (PNG, JPEG, WebP or AVIF) at the chosen quality. Setting: **JPEG quality**, 60, 70, 80 or 90.
 
-Trim and Optimise work on any photo. Remove background works on a flat, single-colour backdrop; on a busy background it cuts parts of the subject, so check the result before replacing the original. The results list under the grid shows each result by action and folder.
+SVG and animated files (GIF, WebP) are skipped by every action. Trim and Optimise work on any photo. Remove background works on a flat, single-colour backdrop; on a busy background it cuts parts of the subject, so check the result before replacing the original. The results list under the grid shows each result by action and folder.
 
 ## 5. Move, delete, apply
 
 - **Move to:** choose a folder under `ds/`, then **Move**. A file with the same name already there is skipped, not overwritten.
 - **Delete:** removes the selected files from `ds/`.
-- **Replace** (on a result; **Replace all originals** for the whole list): puts the result in place of the original. The original is first copied to `ds/_backup/` (keeping its folder), so it can be restored by hand.
+- **Replace** (on a result; **Replace all originals** for the whole list): puts the result in place of the original. The original is first copied to `ds/_backup/` (keeping its folder), so it can be restored by hand. The same goes for another file that already has the result's name, such as `photo.png` when the background of `photo.jpg` is removed.
 - **Discard** (on a result; **Discard all** for the whole list): deletes the result from `_processed/`; the original stays as it is.
 
 Nothing changes in `ds/` until you replace an original with a result, move a file or delete a file.
@@ -65,6 +65,7 @@ Nothing changes in `ds/` until you replace an original with a result, move a fil
 
 - Paths are checked on the server: a name cannot leave the source folder (`..` and absolute paths are refused), and only image files are read or served.
 - The gallery exists on the dev server only: a production build (`nuxt build`, `nuxt generate`) has no `/ui/ds` page and no API or image routes, whatever `aiallUi.gallery` says.
+- The API answers only the gallery's own page: a request that another site makes to the dev server gets 403.
 - The page is marked `noindex`.
 - `_processed/` and `_backup/` live inside `ds/`, which `git: 'ignore'` keeps out of git.
 

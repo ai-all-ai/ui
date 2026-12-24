@@ -153,6 +153,19 @@ test(
 );
 
 test(
+  'apply keeps a copy of another file that already has the name of the result',
+  fresh((g, base) => {
+    put(at(base, 'a.jpg'), 'original');
+    put(at(base, 'a.png'), 'another picture');
+    put(at(base, '_processed', 'bg', 'a.png'), 'cut out');
+    ds.apply(g, 'bg', ds.parseItems(g, [{ folder: 'ds', name: 'a.jpg' }]), ['a.png']);
+    assert.equal(fs.readFileSync(at(base, 'a.jpg'), 'utf8'), 'original');
+    assert.equal(fs.readFileSync(at(base, 'a.png'), 'utf8'), 'cut out');
+    assert.equal(fs.readFileSync(at(base, '_backup', 'a.png'), 'utf8'), 'another picture');
+  }),
+);
+
+test(
   'apply discards a result without touching the original',
   fresh((g, base) => {
     put(at(base, 'logos', 'a.png'), 'original');

@@ -556,6 +556,9 @@ onBeforeUnmount(() => clearTimeout(timer));
   min-width: 0;
 }
 .gallery .finder .search {
+  position: static;
+  margin: 0;
+  transform: none;
   width: 0;
   min-width: 0;
   min-height: 0;

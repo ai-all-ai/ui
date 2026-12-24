@@ -41,13 +41,16 @@ const sync = () => {
   } else if (!props.open && el.open) el.close();
 };
 const onClose = () => {
+  if (!dialog.value) return; // already unmounted
   document.documentElement.style.overflow = scrollLock;
   emit('close');
 };
 watch(() => props.open, sync, { flush: 'post' });
 onMounted(sync);
 onBeforeUnmount(() => {
-  if (dialog.value?.open) document.documentElement.style.overflow = scrollLock;
+  if (!dialog.value?.open) return;
+  document.documentElement.style.overflow = scrollLock;
+  dialog.value.close(); // removed while open (v-if): the browser returns focus to the opener
 });
 </script>
 

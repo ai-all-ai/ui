@@ -4,6 +4,46 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- `UiField` and `UiSelect`: `name` and `disabled`. `UiCheckbox` and `UiSwitch`: `name` and `value`. The name goes to the native control, so these components work in a plain HTML form.
+- `UiTabs`: Home and End keys.
+- Brandbook: a filter by level in Components, a **Site** filter with the site's own sections, and a slot named after a card's ID or component that shows the site's version next to the original.
+
+### Changed
+
+- Brandbook: three tabs instead of seven. Tags, theme tokens and shared controls are folded groups on **Base**; the Base List is at the end of **Components**. Links to the former tabs still open the right place.
+- Brandbook `sections` appear in **Components** under **Site** instead of as separate tabs. `?tab=<id>` still links to them.
+- `ui check` reads every `<style>` block, ignores CSS comments, and reports a component whose `<script setup>` has no `lang="ts"`. `ui check --strict` can therefore report problems that earlier versions missed.
+- An unknown `ui` command exits with code 1.
+- `UiPriceBox` shows cents when an amount has them; whole amounts stay without decimals.
+- `npm run release:check` runs the full `npm run verify`.
+- Development dependencies: Vue and @vue/compiler-sfc 3.5.48, vue-tsc 3.4.4, Lighthouse 13.9.1, Playwright 1.66.1, Prettier 3.10.3.
+
+### Fixed
+
+- `UiTabs` can be reached from the keyboard when no tab is selected.
+- `UiModal` and `UiLightbox` return focus to the opener when they are removed while open (`v-if`).
+- `UiCounter` steps such as 0.1 no longer show 0.30000000000000004, and an emptied field keeps the last value.
+- `UiField` clears its error as soon as the value is right.
+- `UiButton` with `href` cannot be followed while loading, and a disabled link is announced as a disabled link.
+- Source gallery: replacing a JPEG with its PNG result keeps a copy of another file that already had that name; animated GIF and WebP files are skipped instead of losing their animation.
+- Brandbook page: three type errors that made `nuxt typecheck` fail in projects that use it.
+- Brandbook and source gallery header: a site's global classes with the same names (`.finder`, `.title`, `.links`) no longer change its layout.
+- Brandbook header: the settings and search panel no longer covers the site header below 1280 px or the brandbook heading.
+- Brandbook token table: colour values stay on one line on a phone.
+- `aiall-pack.json` carries the package version again, and a test keeps it that way.
+
+### Security
+
+- The source gallery's development API refuses requests from other sites, so a page open in the same browser cannot move or process files through a dev server on localhost.
+
+### Documentation
+
+- Correct the dev server address, the Brandbook tabs, the supported versions in the security policy and the modifier examples.
+
 ## [1.1.1] - 2026-12-10
 
 ### Changed

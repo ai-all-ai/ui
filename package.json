@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ui",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Standalone Vue UI system, design tokens, Media Engine, Brandbook, and Nuxt developer tools",
   "keywords": [
     "ai.all",
@@ -92,8 +92,8 @@
     "test:one": "node --test",
     "check": "node bin/ui.js check",
     "check:strict": "node bin/ui.js check --strict",
-    "format": "npx --yes prettier@3.10.1 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
-    "format:check": "npx --yes prettier@3.10.1 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format": "npx --yes prettier@3.10.3 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format:check": "npx --yes prettier@3.10.3 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
     "prepublishOnly": "npm run format:check && npm test && npm run check:strict",
     "verify": "npm run format:check && npm test && npm run check:strict && npm run test:package",
     "release:check": "bash scripts/release-check.sh",
@@ -102,20 +102,20 @@
     "benchmark": "node scripts/benchmark.mjs"
   },
   "devDependencies": {
-    "@vue/compiler-sfc": "3.5.47",
+    "@vue/compiler-sfc": "3.5.48",
     "esbuild": "0.28.2",
-    "lighthouse": "13.7.0",
+    "lighthouse": "13.9.1",
     "nuxt": "^4.7.1",
-    "playwright": "1.65.2",
-    "prettier": "3.10.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "vue": "3.5.47",
-    "vue-tsc": "3.4.1"
+    "vue": "3.5.48",
+    "vue-tsc": "3.4.4"
   },
   "peerDependencies": {
     "nuxt": "^4.0.0",
-    "vue": "^3.5.0",
-    "sharp": ">=0.33.0"
+    "sharp": ">=0.33.0",
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
     "nuxt": {

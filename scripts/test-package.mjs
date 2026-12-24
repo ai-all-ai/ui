@@ -150,6 +150,92 @@ async function inspect(origin, name, check) {
   }
 }
 
+// A site's global classes may share the short names of the brandbook header (.finder, .title). They must not move it.
+async function headerKeepsLayout(page) {
+  const boxes = () =>
+    page.evaluate(() => {
+      const box = (node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round).join(' ');
+      };
+      return [...document.querySelectorAll('.kithead, .kithead *')]
+        .filter((node) => !node.closest('.kit-drawer, svg'))
+        .map((node) => `${node.tagName} ${node.className}: ${box(node)}`);
+    });
+  await page.evaluate(() => {
+    const header = document.createElement('div');
+    header.className = 'test-site-header';
+    header.style.height = '85px';
+    document.body.prepend(header);
+  });
+  for (const width of [390, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.kithead .controls').hover();
+    await page.locator('.kithead .finder button').first().click();
+    await page.locator('.kithead .finder input').first().waitFor();
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .querySelector('.kithead')
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished),
+      ),
+    );
+    // the panel stands between the site's own header and the heading, on none of them
+    const gap = await page.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const panel = rect('.kithead .controls');
+      return {
+        above: panel.top - rect('.test-site-header').bottom,
+        below: rect('.kithead .title').top - panel.bottom,
+      };
+    });
+    assert.ok(gap.above >= 5 && gap.below >= 0, `panel at ${width}px: ${JSON.stringify(gap)}`);
+    const before = await boxes();
+    const site = await page.addStyleTag({
+      content: await page.evaluate(() => {
+        const names = [...document.querySelectorAll('.kithead *')]
+          .filter((node) => !node.closest('.kit-drawer, svg'))
+          .flatMap((node) => [...node.classList])
+          .filter((name) => !name.startsWith('-'));
+        return `${[...new Set(names)].map((name) => '.' + name)} {
+          position: relative; z-index: 1; display: flex; gap: 33px; inline-size: fit-content;
+          margin: 43px; padding: 43px; border: 9px solid; transform: translateY(20px);
+        }`;
+      }),
+    });
+    assert.deepEqual(await boxes(), before, `site classes moved the header at ${width}px`);
+    await site.evaluate((node) => node.remove());
+    await page.keyboard.press('Escape');
+  }
+}
+
+// A link opens what it names: a folded group, a former tab, a component behind a filter, a section of the site.
+async function linksOpenTheirTarget(page, origin) {
+  const open = async (path, selector) => {
+    await page.goto(origin + path);
+    await page.waitForFunction((target) => {
+      const node = document.querySelector(target);
+      const top = node?.getBoundingClientRect().top;
+      return node?.getClientRects().length && top >= -1 && top < innerHeight;
+    }, selector);
+  };
+  await open('/ui?tab=tokens', '#theme-tokens');
+  await open('/ui?tab=elements', '#el-usage');
+  await open('/ui?tab=foundations#el-index', '#el-index');
+  await open('/ui?tab=catalog', '#catalog');
+  assert.equal(await page.locator('.bb .fold:visible').count(), 0, 'folds belong to Base');
+  await open('/ui?tab=pricing', '#site-pricing');
+  await page.waitForFunction(() => scrollY > 0); // the page is live, not only server HTML
+  await page.getByText('Pricing of the site').waitFor();
+  await page.getByText('Site breadcrumb').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Atoms', exact: true }).click();
+  await page.locator('#site-pricing').waitFor({ state: 'detached' });
+  await page.locator('#catalog a[href$="#BREADCRUMB-01"]').first().click();
+  await page.getByText('Site breadcrumb').waitFor();
+}
+
 const nuxtCli = join('node_modules', 'nuxt', 'bin', 'nuxt.mjs');
 const vue = { vue: version('vue') };
 const nuxt = { ...vue, nuxt: version('nuxt') };
@@ -169,8 +255,8 @@ const packageRef = (environment, fallback) => {
   return value ? `file:${resolve(value)}` : fallback;
 };
 const ecosystem = {
-  '@ai.all/aiall': packageRef('AIALL_TARBALL', '1.0.0'),
-  '@ai.all/ds7': packageRef('DS7_TARBALL', '2.10.0'),
+  '@ai.all/aiall': packageRef('AIALL_TARBALL', '1.4.1'),
+  '@ai.all/ds7': packageRef('DS7_TARBALL', '2.17.0'),
 };
 
 try {
@@ -273,6 +359,7 @@ try {
     await page.keyboard.press('Alt+g');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: join(work, 'brandbook-mobile.png') });
+    await headerKeepsLayout(page);
   });
   dev.stop();
   console.log('PASS Nuxt dev, SSR, Brandbook tabs, tokens and developer tools');
@@ -315,8 +402,33 @@ try {
     await page.getByRole('heading', { name: 'Source files' }).waitFor();
     await page.getByText('pixel.png').first().waitFor();
     await page.screenshot({ path: join(work, 'gallery-desktop.png') });
+    await headerKeepsLayout(page);
   });
+  const foreign = { headers: { 'sec-fetch-site': 'cross-site' } };
+  assert.equal((await fetch(gallery.origin + '/api/ds', foreign)).status, 403);
+  assert.equal((await fetch(gallery.origin + '/ds-files/ds/hero/pixel.png', foreign)).status, 403);
   gallery.stop();
+  const managedPage = read(app, 'app/pages/ui.vue');
+  put(
+    app,
+    'app/pages/ui.vue',
+    `<script setup lang="ts">
+import Brandbook from '@ai.all/ui/templates/ui.vue';
+</script>
+<template>
+  <Brandbook :sections="[{ id: 'pricing', name: 'Pricing' }]">
+    <template #pricing><p>Pricing of the site</p></template>
+    <template #UiBreadcrumb><p>Site breadcrumb</p></template>
+  </Brandbook>
+</template>
+`,
+  );
+  const sections = await serve(app, [nuxtCli, 'dev', '--host', '127.0.0.1'], '/ui');
+  await inspect(sections.origin, 'Nuxt dev site sections', (page) =>
+    linksOpenTheirTarget(page, sections.origin),
+  );
+  sections.stop();
+  put(app, 'app/pages/ui.vue', managedPage);
   // an update keeps the site's gallery setting, and the gallery still serves afterwards
   ui(app, 'update');
   assert.equal(read(app, 'nuxt.config.ts'), galleryConfig);
@@ -530,15 +642,34 @@ try {
 import { defineAsyncComponent, ref } from 'vue';
 import UiButton from '@ai.all/ui/styled/UiButton';
 import UiChips from '@ai.all/ui/styled/UiChips';
+import UiCounter from '@ai.all/ui/styled/UiCounter';
+import UiField from '@ai.all/ui/styled/UiField';
+import UiPriceBox from '@ai.all/ui/styled/UiPriceBox';
+import UiSelect from '@ai.all/ui/styled/UiSelect';
+import UiSwitch from '@ai.all/ui/styled/UiSwitch';
+import UiTabs from '@ai.all/ui/styled/UiTabs';
 import LegacyIcon from '@ai.all/ui/components/ui/UiIcon.vue';
 const Lightbox = defineAsyncComponent(() => import('@ai.all/ui/styled/UiLightbox'));
 const open = ref(false);
+const view = ref('');
+const count = ref(0.2);
+const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
 </script>
 <template>
   <UiChips :options="['Red', 'Blue']" />
   <div style="--btn-bg: rgb(1, 2, 3)">
     <UiButton @click="open = true">Open image</UiButton>
   </div>
+  <UiTabs v-model="view" :tabs="views" label="Views" />
+  <UiCounter v-model="count" label="Amount" :step="0.1" />
+  <UiPriceBox locale="en" currency="EUR" base-label="Base" :base="12.5" extras-label="Extras" :extras="2" total-label="Total" :total="14.5" />
+  <UiButton href="/next" loading>Next page</UiButton>
+  <form>
+    <UiField label="Email" name="email" kind="email" />
+    <UiField label="Code" name="code" disabled />
+    <UiSelect label="Plan" name="plan" :options="[{ value: 'a', label: 'A' }]" />
+    <UiSwitch :model-value="true" label="News" name="news" value="yes" />
+  </form>
   <LegacyIcon name="check" />
   <Lightbox v-if="open" :open="open" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E" alt="Example" @close="open = false" />
 </template>
@@ -604,6 +735,52 @@ const open = ref(false);
       ),
       true,
     );
+    // closed or removed while open, the lightbox gives focus back
+    await page.keyboard.press('Escape');
+    await page.locator('.lightbox').waitFor({ state: 'detached' });
+    assert.equal(await button.evaluate((node) => node === document.activeElement), true);
+    await button.click();
+    await page.locator('dialog[open]').waitFor();
+    await page.locator('.lightbox').getByRole('button', { name: 'Close' }).click();
+    await page.locator('.lightbox').waitFor({ state: 'detached' });
+    assert.equal(await button.evaluate((node) => node === document.activeElement), true);
+    assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
+
+    // tabs: reachable with no selection, then Home and End
+    const selected = () => page.locator('.tabs [aria-selected="true"]').textContent();
+    assert.equal(await page.locator('.tabs [tabindex="0"]').textContent(), 'one');
+    await page.locator('.tabs [tabindex="0"]').focus();
+    await page.keyboard.press('End');
+    assert.equal((await selected()).trim(), 'three');
+    await page.keyboard.press('Home');
+    assert.equal((await selected()).trim(), 'one');
+
+    const amount = page.getByRole('spinbutton', { name: 'Amount' });
+    await amount.press('ArrowUp');
+    assert.equal(await amount.inputValue(), '0.3');
+    await amount.fill('');
+    await amount.blur();
+    assert.equal(await amount.inputValue(), '0.3');
+    assert.match(
+      await page.locator('.pbox').textContent(),
+      /€12\.50[\s\S]*\+€2(?!\.)[\s\S]*€14\.50/,
+    );
+    const busy = page.getByRole('link', { name: 'Next page' });
+    assert.equal(await busy.getAttribute('href'), null);
+
+    // form controls carry their name; an error goes away as soon as the value is right
+    const email = page.getByLabel('Email');
+    await email.fill('nobody');
+    await email.blur();
+    await page.locator('.field .error').waitFor();
+    await email.fill('nobody@example.com');
+    await page.locator('.field .error').waitFor({ state: 'detached' });
+    await page.getByLabel('Plan').selectOption('a');
+    assert.deepEqual(await page.evaluate(() => [...new FormData(document.querySelector('form'))]), [
+      ['email', 'nobody@example.com'],
+      ['plan', 'a'],
+      ['news', 'yes'],
+    ]);
   });
   vitePreview.stop();
   console.log('PASS Vue/Vite ESM, modular CSS, SSR, types, legacy SFC and lazy Lightbox');
