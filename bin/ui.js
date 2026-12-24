@@ -16,6 +16,12 @@ function getAvailableComponents(dir = path.join(ROOT, 'components', 'ui')) {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.vue'));
 }
 
+// The CSS of every <style> block, without comments.
+const styleOf = (text) =>
+  [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
+    .map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, ''))
+    .join('\n');
+
 // Validator 1: Token Discipline (No raw hex/rgb colors in styles)
 function checkTokenDiscipline(targetDir) {
   const issues = [];
@@ -32,9 +38,7 @@ function checkTokenDiscipline(targetDir) {
 
   for (const f of files) {
     const text = fs.readFileSync(f, 'utf8');
-    const styleMatch = text.match(/<style[^>]*>([\s\S]*?)<\/style>/);
-    if (!styleMatch) continue;
-    const style = styleMatch[1];
+    const style = styleOf(text);
     for (const m of style.matchAll(HEX_RGB)) {
       const val = m[0].toLowerCase();
       if (/var\s*\(/i.test(m[0])) continue;
@@ -101,15 +105,12 @@ function checkAnatomy(targetDir) {
     if (!text.includes('<template>')) {
       issues.push(`${path.basename(f)}: Missing <template> tag.`);
     }
-    if (
-      text.includes('<script') &&
-      !text.includes('<script setup') &&
-      !text.includes('lang="ts"')
-    ) {
+    const scripts = [...text.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
+    const setup = scripts.find((attrs) => /\bsetup\b/.test(attrs));
+    if (scripts.length && !/\blang=["']ts["']/.test(setup ?? '')) {
       issues.push(`${path.basename(f)}: Script must use <script setup lang="ts">.`);
     }
-    const styleMatch = text.match(/<style[^>]*>([\s\S]*?)<\/style>/);
-    if (styleMatch && /!important/.test(styleMatch[1])) {
+    if (/!important/.test(styleOf(text))) {
       issues.push(`${path.basename(f)}: Do not use !important in component scoped styles.`);
     }
   }
@@ -295,6 +296,10 @@ if (cmd === '--version' || cmd === '-v') {
     process.exitCode = 1;
   }
 } else {
+  if (!['help', '--help', '-h'].includes(cmd)) {
+    console.error(`Unknown command: ${cmd}`);
+    process.exitCode = 1;
+  }
   console.log(`
 @ai.all/ui - Universal monochrome UI kit and pattern catalog
 

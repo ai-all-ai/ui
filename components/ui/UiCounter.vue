@@ -30,13 +30,15 @@ const props = withDefaults(
   },
 );
 const model = defineModel<number>({ default: 0 });
-const clamp = (v: number) => Math.min(props.max, Math.max(props.min, v));
+// Steps such as 0.1 add up without floating-point noise (0.3, not 0.30000000000000004).
+const clamp = (v: number) => Number(Math.min(props.max, Math.max(props.min, v)).toFixed(10));
 const bump = (d: number) => {
   if (!props.disabled) model.value = clamp(model.value + d * props.step);
 };
 const onChange = (e: Event) => {
   const input = e.target as HTMLInputElement;
-  const parsed = Number(input.value.replace(',', '.'));
+  const text = input.value.trim().replace(',', '.');
+  const parsed = text ? Number(text) : NaN; // an emptied field keeps the last value
   model.value = Number.isFinite(parsed) ? clamp(parsed) : model.value;
   input.value = String(model.value);
 };

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Price box: base and extras lines over a box with the total and a note. Money is formatted with Intl.
+// Price box: base and extras lines over a box with the total and a note. Money is formatted with Intl; cents show only when there are any.
 const props = withDefaults(
   defineProps<{
     baseLabel: string;
@@ -18,7 +18,7 @@ const money = (value: number, sign = false) =>
   new Intl.NumberFormat(props.locale, {
     style: 'currency',
     currency: props.currency,
-    maximumFractionDigits: 0,
+    ...(Number.isInteger(value) && { maximumFractionDigits: 0 }),
     signDisplay: sign ? 'always' : 'auto',
   }).format(value);
 </script>

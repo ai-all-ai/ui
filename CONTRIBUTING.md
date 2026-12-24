@@ -11,7 +11,7 @@
 
 ```bash
 npm install          # Nuxt, for the demo and the build check
-npm run dev          # the brandbook at http://localhost:3333/ui
+npm run dev          # the brandbook at http://localhost:4700/ui
 npm test             # the CLI smoke run and every test file
 npm run test:one -- test/ui.test.mjs
 npm run check:strict # the quality gates on components/ui
@@ -33,5 +33,5 @@ The package runtime and CLI support Node 18+. The full build and packed-package 
 ## Release
 
 1. Move the `Unreleased` lines under a new version heading and set the same version in `package.json` and `aiall-pack.json`.
-2. `npm run release:check` (clean tree, CHANGELOG section, version not yet on npm, tests).
+2. `npm run release:check` (clean tree, CHANGELOG section, version not yet on npm, `npm run verify`).
 3. Push the commit, wait for CI, then push the `vX.Y.Z` tag. Pushing a `vX.Y.Z` tag runs `.github/workflows/publish.yml`, the workflow shared by all AI.ALL packages: it checks the tag against `package.json` and `CHANGELOG.md`, runs `npm run verify`, publishes to npm with provenance through trusted publishing (environment `npm`; final versions go to `latest`, `-beta.N` pre-releases to `next`), then creates the GitHub Release from the matching `CHANGELOG.md` section and, for final versions, asks `ai-all-ai/homebrew-tap` to update the formula. **Pushing a tag publishes the package**, so push it only when the release is approved. A published version cannot be republished on npm: if a release is wrong, fix it in a new patch version and do not move the tag.

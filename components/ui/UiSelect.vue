@@ -2,16 +2,25 @@
 import { computed, ref, useId } from 'vue';
 
 // Select: native select with a label, a placeholder option and an error after the field is left.
+// `name` goes to the control, so the select takes part in a native form.
 const props = withDefaults(
   defineProps<{
     label: string;
+    name?: string;
+    disabled?: boolean;
     size?: 'small' | 'md' | 'big';
     options: { value: string; label: string }[];
     required?: boolean;
     placeholder?: string;
     error?: string;
   }>(),
-  { required: false, placeholder: 'Choose…', error: 'Choose an option' },
+  {
+    name: undefined,
+    disabled: false,
+    required: false,
+    placeholder: 'Choose…',
+    error: 'Choose an option',
+  },
 );
 const model = defineModel<string>({ default: '' });
 const touched = ref(false);
@@ -22,7 +31,12 @@ const showError = computed(() => touched.value && props.required && !model.value
 <template>
   <div
     class="select"
-    :class="{ '-error': showError, '-small': size === 'small', '-big': size === 'big' }"
+    :class="{
+      '-error': showError,
+      '-disabled': disabled,
+      '-small': size === 'small',
+      '-big': size === 'big',
+    }"
   >
     <label class="label" :for="uid">
       {{ label }}<span v-if="required" class="req" aria-hidden="true"> *</span>
@@ -33,6 +47,8 @@ const showError = computed(() => touched.value && props.required && !model.value
         v-model="model"
         class="input"
         :class="{ '-empty': !model }"
+        :name="name"
+        :disabled="disabled"
         :required="required"
         :aria-invalid="showError || undefined"
         :aria-describedby="showError ? `${uid}-error` : undefined"
@@ -124,6 +140,12 @@ const showError = computed(() => touched.value && props.required && !model.value
     font-size: var(--text-xs);
     font-weight: 600;
   }
+}
+.select.-disabled {
+  opacity: 0.5;
+}
+.select.-disabled > .control > .input {
+  cursor: not-allowed;
 }
 .select.-small {
   --field-height: var(--control-height-small, 2.25rem);

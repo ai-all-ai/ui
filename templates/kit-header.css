@@ -1,6 +1,25 @@
+/* A site's global classes may use the same short names (.finder, .title, .links). Without this reset their padding,
+   position and borders reach the brandbook header. Specificity 0,1,1: above one class of a site, below every rule here. */
+body
+  :where(.kithead)
+  :is(.heading, .titles, .controls, .control, .tool, .finder, .quick, .results, .links, .link) {
+  all: revert;
+  color: inherit;
+  font: inherit;
+}
+body :where(.kithead) :is(.eyebrow, .title) {
+  position: static;
+  display: block;
+  inline-size: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: none;
+}
 .kithead {
   display: grid;
   gap: var(--space-2);
+  padding-block-start: 1.5rem; /* room for the controls, which stand above the heading */
 }
 .kithead .heading {
   position: relative;
@@ -53,7 +72,7 @@
   font-weight: 700;
   text-decoration-thickness: 2px;
 }
-.kithead .link:focus-visible {
+.kithead :is(.link, .control, .tool, .quick):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -97,8 +116,11 @@
   align-items: center;
 }
 @media (min-width: 1280px) {
+  .kithead {
+    padding-block-start: 0; /* the controls stand in the page gutter */
+  }
   .kithead .controls {
-    inset: calc(-1.25rem + var(--controls-edge)) auto auto calc(-3rem + var(--controls-edge));
+    inset: calc(-1.5rem + var(--controls-edge)) auto auto calc(-3rem + var(--controls-edge));
   }
 }
 .kithead .controls:not(:hover):not(:focus-within):not(.-searching) .finder {

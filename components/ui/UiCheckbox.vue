@@ -1,12 +1,19 @@
 <script setup lang="ts">
-// Checkbox: native input with a custom box. Checked and disabled are modifiers.
-defineProps<{ label: string; disabled?: boolean }>();
+// Checkbox: native input with a custom box. Checked and disabled are modifiers. `name` and `value` go to the native input.
+defineProps<{ label: string; name?: string; value?: string; disabled?: boolean }>();
 const model = defineModel<boolean>({ default: false });
 </script>
 
 <template>
   <label class="check" :class="{ '-checked': model, '-disabled': disabled }">
-    <input v-model="model" class="input" type="checkbox" :disabled="disabled" />
+    <input
+      v-model="model"
+      class="input"
+      type="checkbox"
+      :name="name"
+      :value="value"
+      :disabled="disabled"
+    />
     <span class="box" aria-hidden="true" />
     <span class="label">{{ label }}</span>
   </label>

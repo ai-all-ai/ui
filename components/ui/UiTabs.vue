@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue';
 
 // Tabs: switch between views of one block. Underline (a line under the active tab) or pill
-// (a track with a filled active tab); small or medium; `onDark`. Arrow keys move between tabs. Panels stay with the
+// (a track with a filled active tab); small or medium; `onDark`. Arrow keys, Home and End move between tabs; without a selected tab the first one takes focus. Panels stay with the
 // page: give each panel id="<idPrefix>-<tab id>" (pass idPrefix) and role="tabpanel". -hover/-focus force a state for the brandbook.
 const props = withDefaults(
   defineProps<{
@@ -19,9 +19,14 @@ const model = defineModel<string>({ default: '' });
 const autoId = useId();
 const prefix = computed(() => props.idPrefix ?? autoId);
 const list = ref<HTMLElement | null>(null);
-const move = (d: number) => {
-  const i = props.tabs.findIndex((t) => t.id === model.value);
-  const next = props.tabs[(i + d + props.tabs.length) % props.tabs.length];
+const current = computed(() =>
+  Math.max(
+    0,
+    props.tabs.findIndex((t) => t.id === model.value),
+  ),
+);
+const select = (index: number) => {
+  const next = props.tabs[(index + props.tabs.length) % props.tabs.length];
   if (!next) return;
   model.value = next.id;
   nextTick(() => list.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
@@ -38,11 +43,13 @@ const move = (d: number) => {
     ]"
     role="tablist"
     :aria-label="label"
-    @keydown.right.prevent="move(1)"
-    @keydown.left.prevent="move(-1)"
+    @keydown.right.prevent="select(current + 1)"
+    @keydown.left.prevent="select(current - 1)"
+    @keydown.home.prevent="select(0)"
+    @keydown.end.prevent="select(-1)"
   >
     <button
-      v-for="t in tabs"
+      v-for="(t, i) in tabs"
       :id="`${prefix}-tab-${t.id}`"
       :key="t.id"
       type="button"
@@ -50,7 +57,7 @@ const move = (d: number) => {
       class="tab"
       :aria-selected="model === t.id"
       :aria-controls="`${prefix}-${t.id}`"
-      :tabindex="model === t.id ? 0 : -1"
+      :tabindex="i === current ? 0 : -1"
       @click="model = t.id"
     >
       {{ t.label }}

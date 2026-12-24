@@ -2,10 +2,13 @@
 import { computed, ref, useId } from 'vue';
 
 // Text field: label, input or textarea, hint and an error shown after the field is left.
-// The browser validates (required, type=email, pattern); `error` is the message shown when it fails.
+// The browser validates (required, type=email); `error` is the message shown when it fails, until the value is right.
+// `name` goes to the control, so the field takes part in a native form.
 const props = withDefaults(
   defineProps<{
     label: string;
+    name?: string;
+    disabled?: boolean;
     size?: 'small' | 'md' | 'big';
     kind?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'textarea';
     required?: boolean;
@@ -15,6 +18,8 @@ const props = withDefaults(
     autocomplete?: string;
   }>(),
   {
+    name: undefined,
+    disabled: false,
     kind: 'text',
     required: false,
     placeholder: undefined,
@@ -26,8 +31,12 @@ const props = withDefaults(
 const model = defineModel<string>({ default: '' });
 const uid = useId();
 const invalid = ref(false);
-const onBlur = (e: FocusEvent) => {
+const onBlur = (e: Event) => {
   invalid.value = !(e.target as HTMLInputElement | HTMLTextAreaElement).checkValidity();
+};
+// Typing never raises an error, it only clears one that is no longer true.
+const onInput = (e: Event) => {
+  if (invalid.value) onBlur(e);
 };
 const describedBy = computed(
   () =>
@@ -39,7 +48,12 @@ const describedBy = computed(
 <template>
   <div
     class="field"
-    :class="{ '-error': invalid, '-small': size === 'small', '-big': size === 'big' }"
+    :class="{
+      '-error': invalid,
+      '-disabled': disabled,
+      '-small': size === 'small',
+      '-big': size === 'big',
+    }"
   >
     <label class="label" :for="uid">
       {{ label }}<span v-if="required" class="req" aria-hidden="true"> *</span>
@@ -49,12 +63,15 @@ const describedBy = computed(
       :id="uid"
       v-model="model"
       class="input -area"
+      :name="name"
+      :disabled="disabled"
       :required="required"
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :aria-invalid="invalid || undefined"
       :aria-describedby="describedBy"
       @blur="onBlur"
+      @input="onInput"
     />
     <input
       v-else
@@ -62,12 +79,15 @@ const describedBy = computed(
       v-model="model"
       class="input"
       :type="kind"
+      :name="name"
+      :disabled="disabled"
       :required="required"
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :aria-invalid="invalid || undefined"
       :aria-describedby="describedBy"
       @blur="onBlur"
+      @input="onInput"
     />
     <p v-if="hint" :id="`${uid}-hint`" class="hint">{{ hint }}</p>
     <p v-if="invalid" :id="`${uid}-error`" class="error" role="alert">{{ error }}</p>
@@ -125,6 +145,12 @@ const describedBy = computed(
   & > .error {
     font-weight: 600;
   }
+}
+.field.-disabled {
+  opacity: 0.5;
+}
+.field.-disabled > .input {
+  cursor: not-allowed;
 }
 .field.-small {
   --field-height: var(--control-height-small, 2.25rem);

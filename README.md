@@ -5,7 +5,7 @@
   <p><strong>A standalone Vue design system and Media Engine, with an optional Nuxt integration.</strong></p>
   <p>
     <a href="https://www.npmjs.com/package/@ai.all/ui"><img src="https://img.shields.io/npm/v/@ai.all/ui?label=npm%20latest" alt="npm latest" /></a>
-    <a href="https://img.shields.io/node/v/@ai.all/ui"><img src="https://img.shields.io/node/v/@ai.all/ui?label=Node.js" alt="Node.js version" /></a>
+    <a href="https://nodejs.org/"><img src="https://img.shields.io/node/v/@ai.all/ui?label=Node.js" alt="Node.js version" /></a>
     <a href="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml"><img src="https://github.com/ai-all-ai/ui/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" /></a>
   </p>
@@ -55,7 +55,7 @@ On macOS the `ui` command is also available outside a project through Homebrew: 
 - **Brand Overlay Architecture:** A project changes only 5–7 brand variables in `theme.css` to recolor the entire UI.
 - **Base Elements:** `tokens/base.css` styles plain HTML tags (headings, lists, tables, forms, code, quotes) with tokens only.
 - **Light and Dark Surfaces:** `--color-inverse-*` tokens and the `-on-dark` modifier for dark bands and footers.
-- **Living Brandbook:** `/ui` page with four tabs (Foundations, Base elements, Components, Catalog), stable pattern IDs (`BTN-01`, `MODAL-01`) and copy buttons for every variable, value, ID, name, description, class and snippet.
+- **Living Brandbook:** `/ui` page with three tabs (Base, Components, Tools), stable pattern IDs (`BTN-01`, `MODAL-01`) and copy buttons for every variable, value, ID, name, description, class and snippet.
 - **Autonomous Quality Gates:** Built-in zero-dependency validator (`npx @ai.all/ui check`) enforcing token discipline, modifier naming, and component anatomy.
 
 ---
@@ -69,10 +69,10 @@ Site setup, theme and the recommended configuration: [docs/SITE-SETUP.md](docs/S
 
 | Product | npm `latest` | GitHub release | Responsibility |
 | --- | --- | --- | --- |
-| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/aiall?label=latest)](https://www.npmjs.com/package/@ai.all/aiall) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/aiall?include_prereleases&label=release)](https://github.com/ai-all-ai/aiall/releases) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. |
-| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds7?label=latest)](https://www.npmjs.com/package/@ai.all/ds7) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds7?include_prereleases&label=release)](https://github.com/ai-all-ai/ds7/releases) | Framework-independent web standards, architecture guidance, templates, and quality checks. |
-| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ui?label=latest)](https://www.npmjs.com/package/@ai.all/ui) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ui?include_prereleases&label=release)](https://github.com/ai-all-ai/ui/releases) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. |
-| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds?label=latest)](https://www.npmjs.com/package/@ai.all/ds) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds?include_prereleases&label=release)](https://github.com/ai-all-ai/ds/releases) | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/aiall?label=latest)](https://www.npmjs.com/package/@ai.all/aiall) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/aiall?label=release)](https://github.com/ai-all-ai/aiall/releases) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds7?label=latest)](https://www.npmjs.com/package/@ai.all/ds7) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds7?label=release)](https://github.com/ai-all-ai/ds7/releases) | Framework-independent web standards, architecture guidance, templates, and quality checks. |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ui?label=latest)](https://www.npmjs.com/package/@ai.all/ui) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ui?label=release)](https://github.com/ai-all-ai/ui/releases) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. |
+| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds?label=latest)](https://www.npmjs.com/package/@ai.all/ds) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds?label=release)](https://github.com/ai-all-ai/ds/releases) | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. |
 
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
@@ -84,7 +84,8 @@ DS7 owns the rules, DS builds and optimises static output, and UI owns what is l
 | ID | What UI owns | Notes |
 | --- | --- | --- |
 | `UI-CONTRACT-01` | Public components, design tokens, themes, selectors and the media APIs | Build transforms such as DS class mangling must preserve this public contract by default. |
-| `MEDIA-OPTIMIZE-01` | Source image processing in the development [gallery](docs/GALLERY.md): trim, flat-background removal and recompression of PNG, JPEG, WebP and AVIF | Needs the optional `sharp` peer. SVG optimisation is not implemented; SVG files are skipped. DS has no image engine. |
+| `MEDIA-OPTIMIZE-01` | Source image processing in the development [gallery](docs/GALLERY.md): trim, flat-background removal and recompression of PNG, JPEG, WebP and AVIF | Needs the optional `sharp` peer. SVG optimisation is not implemented yet (SVG files are skipped). DS has no image engine. |
+| `MEDIA-SVG-01` | Target SVG optimization home (proposed) | Follows the DS7 [S.C.A.L.E. SVG specification](https://github.com/ai-all-ai/ds7/blob/main/03-performance-web-vitals/SVG-OPTIMIZATION.md) (`svgo` as an optional peer). Not implemented yet. |
 
 ### Nuxt 4
 
@@ -224,6 +225,8 @@ npx @ai.all/ui check --strict # Fails with exit code 1 on violations
 | `npx ui rollback [--dry-run]`    | Plans or restores the most recent scaffold transaction.                            |
 | `npx @ai.all/ui --version`       | Prints current package version.                                                    |
 
+An unknown command prints this list and exits with code 1.
+
 ### Updating a project
 
 Install the desired npm version or tarball first, then run:
@@ -272,6 +275,9 @@ Set those heights once in the theme to size the controls together. The button
 has separate horizontal padding and font tokens for each size. Square buttons
 use the same height for their width.
 
+`UiField`, `UiSelect`, `UiCheckbox` and `UiSwitch` take `name` and `disabled`; the
+name goes to the native control, so they work in a plain HTML form and `FormData`.
+
 - **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia`
 - **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox`, `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time)
 - **Organisms:** `UiCardGrid`, `UiModal`, `UiLightbox`
@@ -281,7 +287,7 @@ use the same height for their width.
 
 ```bash
 npm install
-npm run dev   # http://localhost:3333/ui
+npm run dev   # http://localhost:4700/ui
 ```
 
 The dev page renders `templates/ui.vue`, the same package Brandbook that the Nuxt integration renders.
@@ -329,9 +335,15 @@ Put `<UiDevTools />` once in `app.vue` or the default layout: the tools then wor
 
 To add a project section, import `@ai.all/ui/templates/ui.vue` in the project's
 `app/pages/ui.vue`. Pass an array of `{ id, name }` as `sections` and supply a
-named slot for each ID. Use lowercase, dash-separated IDs that do not match
-an existing tab. The component keeps the package tabs and uses `?tab=<id>`
-for direct links to project sections. Keep the wrapper and slot content in
+named slot for each ID. The sections appear in **Components** under the **Site**
+filter, and `?tab=<id>` links straight to one. Use lowercase, dash-separated IDs
+other than the package's own: `foundations`, `components`, `tools`, and the former
+tabs `elements`, `tokens`, `component-theme` and `catalog`.
+
+To show the site's version of a package component next to the original, add a slot
+named after the card's ID (`#BTN-01`) or after the component (`#UiBreadcrumb`, shown
+on the first card of that component). A slot that fails to render shows its error in
+place and leaves the rest of the page working. Keep the wrapper and slot content in
 the project so updating the package also updates the built-in tabs.
 
 ## Source gallery
