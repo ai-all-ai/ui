@@ -24,6 +24,7 @@ import UiButton from '../components/ui/UiButton.vue';
 import UiCardGrid from '../components/ui/UiCardGrid.vue';
 import UiCheckbox from '../components/ui/UiCheckbox.vue';
 import UiChips from '../components/ui/UiChips.vue';
+import UiConsent from '../components/ui/UiConsent.vue';
 import UiCopyButton from '../components/ui/UiCopyButton.vue';
 import UiCounter from '../components/ui/UiCounter.vue';
 import UiField from '../components/ui/UiField.vue';
@@ -1218,6 +1219,17 @@ const catalog: Entry[] = [
     description: 'Photo full screen with zoom; keys + - 0; focus returns to the opener.',
     usage: '<UiLightbox :open="open" src="/photo.webp" alt="…" @close="open = false" />',
   },
+  {
+    id: 'CONSENT-01',
+    name: 'Cookie consent',
+    level: 'organism',
+    component: 'UiConsent',
+    classes: 'consent; panel, title, text, list, item, note, actions',
+    description:
+      'Bar at the bottom of the page: reject, settings and accept with the same weight. Categories start off; Escape rejects.',
+    usage:
+      '<UiConsent v-model:open="settings" title="Cookies" :categories="[{ id: \'analytics\', label: \'Analytics\' }]" @consent="load">…</UiConsent>',
+  },
 ];
 const levels: { id: Level; name: string; note: string }[] = [
   { id: 'atom', name: 'Atoms', note: 'Smallest parts: one job, no other components inside.' },
@@ -1531,7 +1543,22 @@ const demo = reactive({
   slide: 1,
   num: 0,
   lightbox: false,
+  consent: false,
+  consentOpen: false,
+  consentChoice: '',
 });
+// Forgets the demo's choice and mounts the bar again, as on a first visit.
+async function askConsent() {
+  try {
+    localStorage.removeItem('ui-consent-demo');
+  } catch {
+    // storage is blocked: the bar asks anyway
+  }
+  demo.consent = false;
+  demo.consentChoice = '';
+  await nextTick();
+  demo.consent = true;
+}
 const chipVariants = [
   {
     id: 'pill',
@@ -3599,6 +3626,38 @@ const icons = [
                 @close="demo.lightbox = false"
               />
             </template>
+            <template v-else-if="e.id === 'CONSENT-01'">
+              <p class="note wide">
+                Shown until the visitor chooses. It does not block the page or take focus. The
+                component stores the choice and reports it; the site loads its scripts from that
+                report. This demo keeps its choice under its own key.
+              </p>
+              <p class="row">
+                <UiButton size="small" variant="outline" @click="askConsent">Ask</UiButton>
+                <UiButton
+                  v-if="demo.consentChoice"
+                  size="small"
+                  variant="outline"
+                  @click="demo.consentOpen = true"
+                  >Cookie settings</UiButton
+                >
+                <code v-if="demo.consentChoice">{{ demo.consentChoice }}</code>
+              </p>
+              <UiConsent
+                v-if="demo.consent"
+                v-model:open="demo.consentOpen"
+                title="Cookies on this site"
+                storage-key="ui-consent-demo"
+                necessary-text="Session, cart and this choice."
+                :categories="[
+                  { id: 'analytics', label: 'Analytics', text: 'Which pages are read.' },
+                  { id: 'marketing', label: 'Marketing', text: 'Ads on other sites.' },
+                ]"
+                @consent="demo.consentChoice = JSON.stringify($event)"
+              >
+                Optional cookies are used only if you allow them.
+              </UiConsent>
+            </template>
             <div v-if="variantName(e, $slots)" class="site-variant">
               <p class="label">Site version</p>
               <SiteSlot :name="e.id">
@@ -3784,23 +3843,23 @@ const icons = [
   max-width: calc(var(--page-max) + var(--page-gutter) * 2);
   margin: 0 auto;
   padding: var(--ui-page-top, var(--space-8)) var(--page-gutter) var(--space-16);
-}
-.bb .intro {
-  padding-bottom: var(--space-3);
-}
-.bb .jump {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-2);
-  background: var(--color-paper);
-  font-size: var(--text-sm);
-}
-.bb #panel-foundations :is(.sec, .group, .fold) {
-  scroll-margin-block-start: 3.5rem; /* below the sticky links */
+  & .intro {
+    padding-bottom: var(--space-3);
+  }
+  & .jump {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-2);
+    background: var(--color-paper);
+    font-size: var(--text-sm);
+  }
+  & #panel-foundations :is(.sec, .group, .fold) {
+    scroll-margin-block-start: 3.5rem; /* below the sticky links */
+  }
 }
 @media (max-width: 480px) {
   .bb #panel-foundations :is(.sec, .group, .fold) {
@@ -3839,11 +3898,11 @@ const icons = [
   color: var(--color-ink-700);
   font: inherit;
   cursor: pointer;
-}
-.bb .filters .chip[aria-pressed='true'] {
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-brand-contrast);
+  &[aria-pressed='true'] {
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+    color: var(--color-brand-contrast);
+  }
 }
 .bb .controls {
   --icon-size: 1.25rem;
@@ -3866,17 +3925,17 @@ const icons = [
   background: transparent;
   color: var(--color-ink);
   cursor: pointer;
-}
-.bb .control:hover {
-  background: var(--color-accent-soft);
-}
-.bb .control svg {
-  display: block;
-  width: var(--icon-size);
-  height: var(--icon-size);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
+  &:hover {
+    background: var(--color-accent-soft);
+  }
+  & svg {
+    display: block;
+    width: var(--icon-size);
+    height: var(--icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
 }
 .bb .finder {
   display: flex;
@@ -3917,19 +3976,19 @@ const icons = [
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-card);
-}
-.bb .results button {
-  display: block;
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.bb .results button:hover {
-  background: var(--color-accent-soft);
+  & button {
+    display: block;
+    width: 100%;
+    padding: var(--space-2);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  & button:hover {
+    background: var(--color-accent-soft);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .bb .quick {
@@ -3942,17 +4001,17 @@ const icons = [
   &.-detail-view .codes {
     display: none;
   }
-}
-.bb > :is(#panel-foundations, #panel-components, #panel-tools) {
-  --brandbook-step: 0.25rem;
-  --space-1: var(--brandbook-step);
-  --space-2: calc(2 * var(--brandbook-step));
-  --space-3: calc(3 * var(--brandbook-step));
-  --space-4: calc(4 * var(--brandbook-step));
-  --space-6: calc(6 * var(--brandbook-step));
-  --space-8: calc(8 * var(--brandbook-step));
-  --space-12: calc(12 * var(--brandbook-step));
-  --space-16: calc(16 * var(--brandbook-step));
+  & > :is(#panel-foundations, #panel-components, #panel-tools) {
+    --brandbook-step: 0.25rem;
+    --space-1: var(--brandbook-step);
+    --space-2: calc(2 * var(--brandbook-step));
+    --space-3: calc(3 * var(--brandbook-step));
+    --space-4: calc(4 * var(--brandbook-step));
+    --space-6: calc(6 * var(--brandbook-step));
+    --space-8: calc(8 * var(--brandbook-step));
+    --space-12: calc(12 * var(--brandbook-step));
+    --space-16: calc(16 * var(--brandbook-step));
+  }
 }
 .menu .label {
   margin: var(--space-2) var(--space-2) var(--space-1);
@@ -4127,41 +4186,41 @@ const icons = [
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   align-items: stretch;
   gap: var(--space-3);
-}
-.cells.-matrix .cell {
-  grid-template-rows: 4.25rem auto;
-  align-content: start;
-  max-width: none;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-md);
-}
-.cells.-matrix .cell > :first-child {
-  align-self: center;
-}
-.cells.-matrix figcaption {
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-line);
-}
-.cells.-matrix.-wide {
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  & .cell {
+    grid-template-rows: 4.25rem auto;
+    align-content: start;
+    max-width: none;
+    padding: var(--space-3);
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-md);
+  }
+  & .cell > :first-child {
+    align-self: center;
+  }
+  & figcaption {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-line);
+  }
+  &.-wide {
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  }
 }
 .cell.-dark {
   border-style: solid;
   border-color: var(--color-inverse);
   background: var(--color-inverse);
   color: var(--color-inverse-ink);
-}
-.cell.-dark figcaption {
-  border-top-color: var(--color-inverse-line);
-  color: var(--color-inverse-ink-600);
-}
-.cell.-dark :deep(.copy-button) {
-  color: var(--color-inverse-ink-600);
-}
-.cell.-dark code {
-  background: var(--color-inverse-soft);
-  color: var(--color-inverse-ink);
+  & figcaption {
+    border-top-color: var(--color-inverse-line);
+    color: var(--color-inverse-ink-600);
+  }
+  & :deep(.copy-button) {
+    color: var(--color-inverse-ink-600);
+  }
+  & code {
+    background: var(--color-inverse-soft);
+    color: var(--color-inverse-ink);
+  }
 }
 .cell figcaption {
   display: grid;
@@ -4303,10 +4362,10 @@ const icons = [
 }
 .crumbs li {
   margin: 0;
-}
-.crumbs li + li::before {
-  content: '/';
-  margin-right: var(--space-2);
+  & + li::before {
+    content: '/';
+    margin-right: var(--space-2);
+  }
 }
 .bb {
   .usage {
@@ -4323,20 +4382,20 @@ const icons = [
   gap: var(--space-4);
   margin-block: var(--space-4);
   font-family: var(--font-sans);
-}
-.font-pair > div {
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-.font-pair p {
-  margin: 0;
-}
-.font-pair .font-display {
-  margin-bottom: var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  & > div {
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  & p {
+    margin: 0;
+  }
+  & .font-display {
+    margin-bottom: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+  }
 }
 .theme-samples {
   display: grid;
@@ -4348,9 +4407,9 @@ const icons = [
   display: grid;
   align-content: start;
   gap: var(--space-3);
-}
-.theme-controls > .btn {
-  justify-self: start;
+  & > .btn {
+    justify-self: start;
+  }
 }
 .theme-picker {
   display: flex;
@@ -4410,9 +4469,9 @@ const icons = [
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-.token-value code {
-  min-width: 9ch; /* a hex colour stays on one line; the table scrolls on a phone */
+  & code {
+    min-width: 9ch; /* a hex colour stays on one line; the table scrolls on a phone */
+  }
 }
 .token-swatch {
   flex: none;
@@ -4427,12 +4486,12 @@ const icons = [
 }
 .bb .table {
   width: 100%;
-}
-.bb .table :is(th, td) {
-  padding: var(--space-2) var(--space-3);
-  border-block-end: 1px solid var(--color-line);
-  text-align: start;
-  vertical-align: top;
+  & :is(th, td) {
+    padding: var(--space-2) var(--space-3);
+    border-block-end: 1px solid var(--color-line);
+    text-align: start;
+    vertical-align: top;
+  }
 }
 .bb {
   .tagged {
@@ -4537,9 +4596,9 @@ const icons = [
 .codes {
   display: grid;
   gap: var(--space-1);
-}
-.codes .spec-key {
-  width: 4rem;
+  & .spec-key {
+    width: 4rem;
+  }
 }
 .bb {
   .spec-key {

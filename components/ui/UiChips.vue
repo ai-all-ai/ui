@@ -232,32 +232,32 @@ const toggle = (value: string) => {
   &.-small.-tile > .row > .chip {
     min-height: 3.5rem;
   }
-}
-.chips > .legend.-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.chips > .row > .chip:hover:not(:disabled),
-.chips.-hover > .row > .chip:not(.-on) {
-  border-color: var(--chip-ink, var(--color-ink));
-}
-.chips > .row > .chip.-on {
-  border-color: var(--chip-on-bg, var(--color-brand));
-  background: var(--chip-on-bg, var(--color-brand));
-  color: var(--chip-on-ink, var(--color-brand-contrast));
-}
-.chips > .row > .chip:focus-visible,
-.chips.-focus > .row > .chip.-on {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.chips > .row > .chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  & > .legend.-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & > .row > .chip:hover:not(:disabled),
+  &.-hover > .row > .chip:not(.-on) {
+    border-color: var(--chip-ink, var(--color-ink));
+  }
+  & > .row > .chip.-on {
+    border-color: var(--chip-on-bg, var(--color-brand));
+    background: var(--chip-on-bg, var(--color-brand));
+    color: var(--chip-on-ink, var(--color-brand-contrast));
+  }
+  & > .row > .chip:focus-visible,
+  &.-focus > .row > .chip.-on {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  & > .row > .chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .chips > .row > .chip {

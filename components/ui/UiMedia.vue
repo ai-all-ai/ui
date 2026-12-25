@@ -31,8 +31,6 @@ withDefaults(
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-placeholder);
-}
-.media {
   &.-round {
     border-radius: var(--radius-lg);
   }
@@ -48,12 +46,12 @@ withDefaults(
     place-items: center;
     color: var(--color-ink-400);
   }
-}
-.media > .empty > svg {
-  width: 2.5rem;
-  height: 2.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
+  & > .empty > svg {
+    width: 2.5rem;
+    height: 2.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
 }
 </style>

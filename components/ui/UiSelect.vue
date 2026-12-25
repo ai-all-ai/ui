@@ -70,8 +70,6 @@ const showError = computed(() => touched.value && props.required && !model.value
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-}
-.select {
   & > .label {
     color: var(--color-ink-700);
     font-size: var(--text-sm);
@@ -96,14 +94,12 @@ const showError = computed(() => touched.value && props.required && !model.value
     font-size: var(--control-font);
     appearance: none;
   }
-}
-.select > .control > .input.-empty {
-  color: var(--control-placeholder);
-}
-.select > .control > .input > option {
-  color: var(--color-ink);
-}
-.select {
+  & > .control > .input.-empty {
+    color: var(--control-placeholder);
+  }
+  & > .control > .input > option {
+    color: var(--color-ink);
+  }
   & > .control > .chevron {
     position: absolute;
     inset-block: 0;
@@ -118,20 +114,18 @@ const showError = computed(() => touched.value && props.required && !model.value
     color: var(--color-ink);
     pointer-events: none;
   }
-}
-.select > .control > .chevron > svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.select > .control:hover > .chevron {
-  background: var(--color-line);
-}
-.select {
+  & > .control > .chevron > svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  & > .control:hover > .chevron {
+    background: var(--color-line);
+  }
   &.-error > .control > .input {
     border-color: var(--color-danger);
   }
@@ -140,17 +134,17 @@ const showError = computed(() => touched.value && props.required && !model.value
     font-size: var(--text-xs);
     font-weight: 600;
   }
-}
-.select.-disabled {
-  opacity: 0.5;
-}
-.select.-disabled > .control > .input {
-  cursor: not-allowed;
-}
-.select.-small {
-  --field-height: var(--control-height-small, 2.25rem);
-}
-.select.-big {
-  --field-height: var(--control-height-big, 3.25rem);
+  &.-disabled {
+    opacity: 0.5;
+  }
+  &.-disabled > .control > .input {
+    cursor: not-allowed;
+  }
+  &.-small {
+    --field-height: var(--control-height-small, 2.25rem);
+  }
+  &.-big {
+    --field-height: var(--control-height-big, 3.25rem);
+  }
 }
 </style>

@@ -4,6 +4,26 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+### Added
+
+- `UiConsent` (`CONSENT-01`): a cookie consent bar with reject, settings and accept of the same weight, a switch per category, a stored choice with a version, and an event the site loads its scripts from. It takes its texts as props, works from the keyboard and does not cover the focused element. Setup: `docs/SITE-SETUP.md`, "Cookie consent".
+- A ui component can use another one: the build links them, and `ui add` points the copied file at the package.
+
+### Changed
+
+- `ui check` follows the DS7 colour rule. `#000` and `#fff` are now reported like any other raw colour, and a colour that is only a fallback, such as `var(--color-line, #ddd)`, is allowed. `ui check --strict` can therefore fail on black or white that earlier versions accepted; use a token there.
+- Component, Brandbook and gallery styles: one block for each root instead of several. The compiled CSS is the same.
+- GitHub Actions: a failed `npm publish` stops the release, the shared publish workflow pins its actions to exact commits, and Dependabot skips TypeScript majors until vue-tsc supports them.
+
+### Documentation
+
+- One format for all guides, shared with the other AI.ALL packages. The README is a short entry page; setup details moved to `docs/SITE-SETUP.md`, and the Brandbook and developer tools have their own guide, `docs/BRANDBOOK.md`. Repeated tables and paragraphs were removed, and so was the internal `REQUIREMENTS.md`.
+- SVG optimisation (`MEDIA-SVG-01`) is listed as part of DS7, not as a plan for UI.
+- CSS conventions point to the right DS7 sections, 3 and 11.
+- The guides name the **Tools** tab of the Brandbook correctly, and the site setup guide no longer announces a section that does not exist.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added

@@ -42,8 +42,6 @@ withDefaults(
   white-space: nowrap;
   background: var(--color-accent-soft);
   color: var(--color-ink-700);
-}
-.tag {
   &.-solid {
     background: var(--color-brand);
     color: var(--color-brand-contrast);

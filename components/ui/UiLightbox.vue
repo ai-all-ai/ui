@@ -149,8 +149,6 @@ onBeforeUnmount(() => {
   border: 0;
   background: var(--color-dim);
   color: var(--color-brand-contrast);
-}
-.lightbox {
   &::backdrop {
     background: var(--color-dim);
   }
@@ -161,16 +159,14 @@ onBeforeUnmount(() => {
     overflow: auto;
     place-items: center;
   }
-}
-.lightbox > .stage.-fit > img {
-  max-width: 92vw;
-  max-height: 84dvh;
-  object-fit: contain;
-}
-.lightbox > .stage > img {
-  max-width: none;
-}
-.lightbox {
+  & > .stage.-fit > img {
+    max-width: 92vw;
+    max-height: 84dvh;
+    object-fit: contain;
+  }
+  & > .stage > img {
+    max-width: none;
+  }
   & > .bar {
     position: fixed;
     bottom: var(--space-4);
@@ -199,12 +195,10 @@ onBeforeUnmount(() => {
     font-size: var(--text-sm);
     cursor: pointer;
   }
-}
-.lightbox > .bar > .btn:hover,
-.lightbox > .bar > .btn[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-}
-.lightbox {
+  & > .bar > .btn:hover,
+  & > .bar > .btn[aria-pressed='true'] {
+    background: var(--color-accent-soft);
+  }
   & > .bar > .value {
     min-width: 3.5rem;
     font-size: var(--text-sm);
@@ -218,10 +212,10 @@ onBeforeUnmount(() => {
     color: var(--color-ink);
     font-size: var(--text-2xl);
   }
-}
-.lightbox > .bar > .btn:focus-visible,
-.lightbox > .close:focus-visible {
-  outline: 2px solid var(--color-brand-contrast);
-  outline-offset: 2px;
+  & > .bar > .btn:focus-visible,
+  & > .close:focus-visible {
+    outline: 2px solid var(--color-brand-contrast);
+    outline-offset: 2px;
+  }
 }
 </style>

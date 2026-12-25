@@ -43,8 +43,6 @@ const money = (value: number, sign = false) =>
 .pbox {
   display: grid;
   gap: var(--space-2);
-}
-.pbox {
   & > .line {
     display: flex;
     justify-content: space-between;

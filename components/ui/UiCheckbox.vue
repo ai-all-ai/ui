@@ -29,8 +29,6 @@ const model = defineModel<boolean>({ default: false });
   font-size: var(--text-base);
   font-weight: 400;
   cursor: pointer;
-}
-.check {
   & > .input {
     position: absolute;
     width: 1px;
@@ -48,12 +46,10 @@ const model = defineModel<boolean>({ default: false });
     border-radius: var(--radius-sm);
     background: var(--color-surface);
   }
-}
-.check > .input:focus-visible + .box {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.check {
+  & > .input:focus-visible + .box {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   &.-checked > .box {
     border-color: var(--color-brand);
     background: var(--color-brand);

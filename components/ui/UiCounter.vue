@@ -99,8 +99,6 @@ const onChange = (e: Event) => {
   align-items: center;
   gap: var(--space-2);
   color: var(--counter-ink, var(--color-ink));
-}
-.counter {
   &.-on-dark {
     --counter-ink: var(--color-inverse-ink);
     --counter-line: var(--color-inverse-line);
@@ -124,36 +122,32 @@ const onChange = (e: Event) => {
     color: inherit;
     cursor: pointer;
   }
-}
-.counter > .btn > svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.counter > .btn:hover:not(:disabled),
-.counter.-hover > .btn:last-child {
-  border-color: var(--counter-ink, var(--color-ink));
-  background: var(--counter-hover, var(--color-accent-soft));
-}
-.counter > .btn:focus-visible,
-.counter.-focus > .btn:last-child {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.counter {
+  & > .btn > svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  & > .btn:hover:not(:disabled),
+  &.-hover > .btn:last-child {
+    border-color: var(--counter-ink, var(--color-ink));
+    background: var(--counter-hover, var(--color-accent-soft));
+  }
+  & > .btn:focus-visible,
+  &.-focus > .btn:last-child {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   &.-on-dark > .btn:focus-visible,
   &.-on-dark.-focus > .btn:last-child {
     outline-color: var(--color-inverse-ink);
   }
-}
-.counter > .btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.counter {
+  & > .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
   & > .value {
     display: inline-flex;
     align-items: baseline;
@@ -172,11 +166,9 @@ const onChange = (e: Event) => {
     font-weight: 600;
     text-align: center;
   }
-}
-.counter > .value > .input:focus-visible {
-  border-radius: var(--radius-sm);
-}
-.counter {
+  & > .value > .input:focus-visible {
+    border-radius: var(--radius-sm);
+  }
   & > .value > .unit {
     color: var(--color-ink-500);
   }

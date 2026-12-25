@@ -30,8 +30,6 @@ const model = defineModel<boolean>({ default: false });
   font-size: var(--text-base);
   font-weight: 400;
   cursor: pointer;
-}
-.switch {
   & > .input {
     position: absolute;
     width: 1px;
@@ -68,12 +66,10 @@ const model = defineModel<boolean>({ default: false });
   &.-on > .track > .thumb {
     left: calc(100% - 1.2rem);
   }
-}
-.switch > .input:focus-visible + .track {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.switch {
+  & > .input:focus-visible + .track {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   &.-disabled {
     opacity: 0.5;
     cursor: not-allowed;

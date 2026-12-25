@@ -494,8 +494,6 @@ onBeforeUnmount(() => clearTimeout(timer));
   padding: 0 0 var(--space-6);
   background: var(--color-paper);
   color: var(--color-ink);
-}
-.gallery {
   --gallery-control-size: 2.25rem;
 }
 .controls {
@@ -504,21 +502,21 @@ onBeforeUnmount(() => clearTimeout(timer));
   gap: var(--space-1);
   max-width: 100%;
   color: var(--color-ink);
-}
 
-.controls .tool {
-  --icon-size: 1.25rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  flex: none;
-  width: var(--gallery-control-size);
-  height: var(--gallery-control-size);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
+  & .tool {
+    --icon-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    flex: none;
+    width: var(--gallery-control-size);
+    height: var(--gallery-control-size);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
 }
 .kit-drawer .actions {
   margin: 0;
@@ -605,10 +603,10 @@ onBeforeUnmount(() => clearTimeout(timer));
 .section h3 {
   margin: var(--space-4) 0 var(--space-2);
   font-size: var(--text-lead);
-}
-.section h3 small {
-  color: var(--color-ink-600);
-  font-weight: 500;
+  & small {
+    color: var(--color-ink-600);
+    font-weight: 500;
+  }
 }
 .gallery {
   .grid {
@@ -753,9 +751,9 @@ onBeforeUnmount(() => clearTimeout(timer));
   align-items: center;
   gap: var(--space-2);
   overflow-wrap: anywhere;
-}
-.confirm p {
-  margin: 0;
-  min-width: 0;
+  & p {
+    margin: 0;
+    min-width: 0;
+  }
 }
 </style>

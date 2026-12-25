@@ -132,8 +132,6 @@ onMounted(() => dialog.value?.showModal());
   border: 0;
   background: var(--color-paper);
   color: var(--color-ink);
-}
-.gallery-viewer {
   &::backdrop {
     background: var(--color-dim);
   }
@@ -202,10 +200,10 @@ onMounted(() => dialog.value?.showModal());
 .pane img {
   display: block;
   margin: auto;
-}
-.pane img.-fit {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+  &.-fit {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }
 </style>

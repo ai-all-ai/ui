@@ -268,13 +268,13 @@ defineExpose({ runAudit });
   font-size: var(--text-xs);
   font-weight: 700;
   cursor: pointer;
-}
-.dev-grid > .btn[aria-pressed='true'] {
-  background: var(--color-danger);
-}
-.dev-grid > .btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  &[aria-pressed='true'] {
+    background: var(--color-danger);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }
 .dev-grid > .lines,
 .dev-grid > .edge,
@@ -291,10 +291,10 @@ defineExpose({ runAudit });
   display: grid;
   grid-template-columns: repeat(var(--dev-cols), minmax(0, 1fr));
   gap: var(--grid-gutter);
-}
-.dev-grid > .lines > i {
-  border-inline: 1px solid var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  & > i {
+    border-inline: 1px solid var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  }
 }
 
 .dev-grid > .edge {
@@ -323,34 +323,34 @@ defineExpose({ runAudit });
   background: var(--color-surface);
   box-shadow: var(--shadow-modal);
   font-size: var(--text-xs);
-}
-.dev-grid > .audit > .audit-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 var(--space-2);
-  color: var(--color-danger);
-}
-.dev-grid > .audit > .audit-list {
-  margin: 0;
-  padding-left: var(--space-4);
-}
-.dev-grid > .audit > .audit-list > li > .audit-item,
-.dev-grid > .audit > .audit-head > .audit-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.dev-grid > .audit > .audit-list > li > .audit-item:hover:not(:disabled),
-.dev-grid > .audit > .audit-head > .audit-btn:hover {
-  text-decoration: underline;
-}
-.dev-grid > .audit > .audit-list > li > .audit-item:disabled {
-  cursor: default;
+  & > .audit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-2);
+    color: var(--color-danger);
+  }
+  & > .audit-list {
+    margin: 0;
+    padding-left: var(--space-4);
+  }
+  & > .audit-list > li > .audit-item,
+  & > .audit-head > .audit-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  & > .audit-list > li > .audit-item:hover:not(:disabled),
+  & > .audit-head > .audit-btn:hover {
+    text-decoration: underline;
+  }
+  & > .audit-list > li > .audit-item:disabled {
+    cursor: default;
+  }
 }
 .dev-grid > .size {
   position: fixed;

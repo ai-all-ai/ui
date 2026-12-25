@@ -96,14 +96,14 @@ const folderOptions = computed(() => props.folders.map((f) => ({ value: f, label
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-.row.-settings {
-  align-items: end;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-line);
-}
-.row.-settings :deep(.select) {
-  min-width: 11rem;
+  &.-settings {
+    align-items: end;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-line);
+  }
+  &.-settings :deep(.select) {
+    min-width: 11rem;
+  }
 }
 .count {
   margin-right: var(--space-2);

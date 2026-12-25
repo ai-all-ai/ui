@@ -89,8 +89,6 @@ const ok = () => props.results.filter((r) => !r.error);
 <style scoped>
 .gallery-results {
   margin-top: var(--space-6);
-}
-.gallery-results {
   .head {
     display: flex;
     flex-wrap: wrap;

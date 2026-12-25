@@ -22,28 +22,19 @@ const styleOf = (text) =>
     .map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, ''))
     .join('\n');
 
-// Validator 1: Token Discipline (No raw hex/rgb colors in styles)
+// Validator 1: Token Discipline (no raw hex/rgb colors in styles; the same rule as the DS7 colour gate)
 function checkTokenDiscipline(targetDir) {
   const issues = [];
-  const HEX_RGB = /(?:#[0-9a-fA-F]{3,8}|(?:rgba?)\([^)]+\))/g;
-  const ALLOWED_VALUES = new Set([
-    '#fff',
-    '#ffffff',
-    '#000',
-    '#000000',
-    'transparent',
-    'currentColor',
-  ]);
+  const HEX_RGB = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|rgba?\([^)]+\)/gi;
+  // var(--x, #ddd): the token wins and the colour is only its fallback. Parentheses nest two levels deep.
+  const VAR = /var\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/gi;
   const files = getAvailableComponents(targetDir).map((f) => path.join(targetDir, f));
 
   for (const f of files) {
     const text = fs.readFileSync(f, 'utf8');
-    const style = styleOf(text);
+    const style = styleOf(text).replace(VAR, 'var');
     for (const m of style.matchAll(HEX_RGB)) {
-      const val = m[0].toLowerCase();
-      if (/var\s*\(/i.test(m[0])) continue;
-      // Allow pure monochrome black/white or transparent in base kit if defined as fallback
-      if (ALLOWED_VALUES.has(val)) continue;
+      if (m[0].includes('var')) continue; // rgb(var(--brand-rgb) / 50%)
       issues.push(
         `${path.basename(f)}: Raw color "${m[0]}" found in <style>. Use var(--color-*) tokens.`,
       );
@@ -281,7 +272,11 @@ if (cmd === '--version' || cmd === '-v') {
   fs.mkdirSync(destDir, { recursive: true });
   const dest = path.join(destDir, file);
   try {
-    fs.copyFileSync(src, dest, fs.constants.COPYFILE_EXCL);
+    // the copy keeps using the package's versions of the components it is built from
+    const text = fs
+      .readFileSync(src, 'utf8')
+      .replace(/(from ')\.\/(Ui\w+)\.vue'/g, "$1@ai.all/ui/styled/$2'");
+    fs.writeFileSync(dest, text, { flag: 'wx' });
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     console.log(`Preserved existing ${path.relative(CWD, dest)}`);

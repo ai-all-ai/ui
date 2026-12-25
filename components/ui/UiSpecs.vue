@@ -18,8 +18,6 @@ defineProps<{ items: { value: string; label: string }[] }>();
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-}
-.specs {
   & > .item {
     display: grid;
     gap: var(--space-1);

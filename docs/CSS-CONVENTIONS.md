@@ -1,4 +1,4 @@
-# CSS conventions in @ai.all/ui
+# CSS conventions
 
 The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 package (also in the DS7 repository). This page lists what `@ai.all/ui` applies, and where the ui components follow the rules and where they keep a deliberate exception.
 
@@ -6,7 +6,7 @@ The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 pack
 
 - **Root names are short** (`.btn`, `.tabs`, `.counter`, `.pbox`, `.tline`). Variants are dash modifiers (`.btn.-big`, `.tabs.-pill`).
 - **Inner parts are short and selected from the root** (`.counter > .value > .input`, `.tabs > .tab`). Follow the DOM with direct-child combinators where applicable; native nesting uses `& > .part` and `&.-small`.
-- **No BEM**: no `__` element names, no `--` modifiers on elements. `npx @ai.all/ui check` fails on them.
+- **No BEM**: no `__` element names, no `--` modifiers on elements. `npx ui check` reports them.
 - **Custom properties use fallbacks when read** (`color: var(--counter-ink, var(--color-ink))`). Do not put defaults on the component root; modifiers may set values they intentionally override.
 - **Responsive components follow their container**, using intrinsic layout or `container-type` and `@container`. Viewport media queries are reserved for page-viewport behavior.
 - **Tokens only**: colour, space, radius and type come from `var(--color-*)`, `var(--space-*)`, `var(--radius-*)`, `var(--text-*)`.
@@ -21,19 +21,21 @@ The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 pack
 
 ## Checks
 
-`npx @ai.all/ui check --strict` (five gates) runs in CI and before a release:
+`npx ui check` prints what it finds; `npx ui check --strict` also exits with code 1. It runs in CI and before a release.
 
-- Token Contract: the theme declares the required semantic tokens
-- Known Tokens: every `var(--x)` a component uses is declared
-- Token Discipline: tokens only, no raw colour values
-- Modifier Architecture: dash modifiers; no compound names (`.btn-big`) and no BEM elements (`__`)
-- Component Anatomy: `<script setup lang="ts">`, `<template>`, no `!important`
+| Gate | Check | Rule |
+| --- | --- | --- |
+| **Gate 1: Token Contract** | `tokens/theme-base.css` | Verifies required semantic variables are declared (`--color-paper`, `--color-ink`, `--color-brand`, etc.). |
+| **Gate 1b: Known Tokens** | Components in `<style>` | Every `var(--x)` without a fallback is declared in the theme CSS files or in the component itself. |
+| **Gate 2: Token Discipline** | Components in `<style>` | Forbids raw `#hex` or `rgb()` colours, black and white included. A fallback is allowed: `var(--color-line, #ddd)`. DS7 checks the same. |
+| **Gate 3: Modifier Naming** | Class attributes | Enforces separate dash-prefixed modifiers (`.-modifier`), forbids compound anti-patterns (`.btn-big`) and BEM elements (`.card__title`). |
+| **Gate 4: Component Anatomy** | Vue Single File Components | Requires `<template>`, `<script setup lang="ts">`, and forbids `!important`. |
 
 Tag selectors next to classes, id selectors and nesting depth are checked in code review.
 
 ## Specificity, scope and the brandbook page
 
-These come from DS7 (`02-design-system/CSS-CONVENTIONS.md`, sections 14 and 15). They prevent broad selectors and unintended style coupling.
+These come from DS7 (`02-design-system/CSS-CONVENTIONS.md`, sections 3 and 11). They prevent broad selectors and unintended style coupling.
 
 - **Nesting raises specificity.** A part rule `.counter > .value > .input` is more specific than `.input`. An override, including one in a container query, is written at the same level as the rule it overrides.
 - **Scoped styles reach child roots.** A component that renders a child with root `.btn` must not use `.btn` as one of its own part names: the child root carries the parent's scope attribute and would be styled too. The brandbook's own cell wrapper is `.specimen` for this reason.
@@ -58,7 +60,7 @@ Rules:
 - A new viewport breakpoint needs three things in one change: a value in `tokens/breakpoints.json`, the matching query in CSS and in `UiDevTools`, and a note in this file. `test/breakpoints.test.mjs` fails until the CSS and scale agree.
 - Do not use a viewport breakpoint for a reusable component's internal layout when its available container width is the real requirement.
 
-See also _Where JavaScript reads the breakpoints_ in `docs/SITE-SETUP.md`.
+See also [Where JavaScript reads the breakpoints](SITE-SETUP.md#where-javascript-reads-the-breakpoints).
 
 ## Verification
 

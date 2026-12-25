@@ -87,8 +87,6 @@ const go = (index: number) => {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
-}
-.slider-nav {
   & > .dots,
   & > .arrows {
     display: flex;
@@ -107,12 +105,10 @@ const go = (index: number) => {
       width 180ms ease,
       background-color 180ms ease;
   }
-}
-.slider-nav > .dots > .dot.-active {
-  width: 1.6rem;
-  background: var(--color-brand);
-}
-.slider-nav {
+  & > .dots > .dot.-active {
+    width: 1.6rem;
+    background: var(--color-brand);
+  }
   &.-numbered > .dots > .dot {
     display: grid;
     width: 2rem;
@@ -141,30 +137,28 @@ const go = (index: number) => {
     color: var(--color-ink);
     cursor: pointer;
   }
-}
-.slider-nav > .arrows > .arrow:hover:not(:disabled),
-.slider-nav.-hover > .arrows > .arrow:last-child {
-  border-color: var(--color-ink);
-  background: var(--color-accent-soft);
-}
-.slider-nav > .arrows > .arrow:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.slider-nav > .arrows > .arrow > svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-}
-.slider-nav > .dots > .dot:focus-visible,
-.slider-nav > .arrows > .arrow:focus-visible,
-.slider-nav.-focus > .arrows > .arrow:last-child {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.slider-nav {
+  & > .arrows > .arrow:hover:not(:disabled),
+  &.-hover > .arrows > .arrow:last-child {
+    border-color: var(--color-ink);
+    background: var(--color-accent-soft);
+  }
+  & > .arrows > .arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  & > .arrows > .arrow > svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  & > .dots > .dot:focus-visible,
+  & > .arrows > .arrow:focus-visible,
+  &.-focus > .arrows > .arrow:last-child {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   &.-small > .arrows > .arrow {
     width: 2rem;
     height: 2rem;
@@ -199,11 +193,11 @@ const go = (index: number) => {
     border-color: var(--color-inverse-ink);
     background: var(--color-inverse-soft);
   }
-}
-.slider-nav.-on-dark > .dots > .dot:focus-visible,
-.slider-nav.-on-dark > .arrows > .arrow:focus-visible,
-.slider-nav.-on-dark.-focus > .arrows > .arrow:last-child {
-  outline-color: var(--color-inverse-ink);
+  &.-on-dark > .dots > .dot:focus-visible,
+  &.-on-dark > .arrows > .arrow:focus-visible,
+  &.-on-dark.-focus > .arrows > .arrow:last-child {
+    outline-color: var(--color-inverse-ink);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .slider-nav > .dots > .dot {

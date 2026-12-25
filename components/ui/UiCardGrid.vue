@@ -28,17 +28,17 @@ withDefaults(
 .cards-frame {
   container-type: inline-size;
   min-width: 0;
-}
-.cards-frame > .cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-.cards-frame > .cards.-cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.cards-frame > .cards.-cols-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  & > .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  & > .cards.-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & > .cards.-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @container (width < 48rem) {
   .cards-frame > .cards,
