@@ -81,8 +81,6 @@ onBeforeUnmount(() => timer && clearTimeout(timer));
   transition:
     background-color 160ms ease,
     color 160ms ease;
-}
-.copy-button {
   &.-text {
     height: 1.5rem;
     padding: 0 var(--space-2) 0 0.4rem;

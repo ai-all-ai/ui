@@ -71,8 +71,6 @@ const select = (index: number) => {
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
-}
-.tabs {
   &.-on-dark {
     --tabs-ink: var(--color-inverse-ink);
     --tabs-muted: var(--color-inverse-ink-600);
@@ -93,17 +91,15 @@ const select = (index: number) => {
     white-space: nowrap;
     cursor: pointer;
   }
-}
-.tabs > .tab:hover,
-.tabs.-hover > .tab:not([aria-selected='true']) {
-  color: var(--tabs-ink, var(--color-ink));
-}
-.tabs > .tab:focus-visible,
-.tabs.-focus > .tab[aria-selected='true'] {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-.tabs {
+  & > .tab:hover,
+  &.-hover > .tab:not([aria-selected='true']) {
+    color: var(--tabs-ink, var(--color-ink));
+  }
+  & > .tab:focus-visible,
+  &.-focus > .tab[aria-selected='true'] {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
   &.-on-dark > .tab:focus-visible,
   &.-on-dark.-focus > .tab[aria-selected='true'] {
     outline-color: var(--color-inverse-ink);

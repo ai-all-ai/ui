@@ -246,3 +246,36 @@ test('add does not overwrite a local override', (t) => {
   assert.equal(result.status, 0);
   assert.equal(fs.readFileSync(component, 'utf8'), custom);
 });
+
+test('@ai.all/ui check and the DS7 colour gate agree: no raw colour, except as a fallback of a token', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-colours-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const dir = path.join(tmp, 'app', 'components', 'ui');
+  fs.mkdirSync(dir, { recursive: true });
+  const issues = (css) => {
+    fs.writeFileSync(
+      path.join(dir, 'UiBox.vue'),
+      `<script setup lang="ts"></script>\n<template><div class="box" /></template>\n<style scoped>\n.box { ${css} }\n</style>\n`,
+    );
+    const { stdout } = cp.spawnSync(process.execPath, [CLI, 'check'], {
+      cwd: tmp,
+      encoding: 'utf8',
+    });
+    return [...stdout.matchAll(/Raw color "([^"]+)"/g)].map((m) => m[1]);
+  };
+  assert.deepEqual(issues('color: #000; fill: #FFF;'), ['#000', '#FFF']);
+  assert.deepEqual(issues('border: 1px solid var(--color-line, #ddd);'), []);
+  assert.deepEqual(issues('color: var(--a, var(--b, rgb(1, 2, 3)));'), []);
+  assert.deepEqual(issues('background: rgb(var(--brand-rgb) / 50%);'), []);
+  assert.deepEqual(issues('border: var(--w, 1px) solid #ddd;'), ['#ddd']);
+});
+
+test('@ai.all/ui add points a composed component at the package', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-add-composed-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const r = cp.spawnSync(process.execPath, [CLI, 'add', 'UiConsent'], { cwd: tmp });
+  assert.equal(r.status, 0);
+  const text = fs.readFileSync(path.join(tmp, 'app/components/ui/UiConsent.vue'), 'utf8');
+  assert.match(text, /import UiButton from '@ai\.all\/ui\/styled\/UiButton'/);
+  assert.doesNotMatch(text, /from '\.\//);
+});

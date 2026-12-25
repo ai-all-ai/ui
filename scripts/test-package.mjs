@@ -622,7 +622,7 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
   const components = archive.files.filter(({ path }) =>
     /^dist\/components\/Ui\w+\.mjs$/.test(path),
   );
-  assert.equal(components.length, 25);
+  assert.equal(components.length, 26);
   put(
     vite,
     'ssr.mjs',
@@ -642,6 +642,7 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
 import { defineAsyncComponent, ref } from 'vue';
 import UiButton from '@ai.all/ui/styled/UiButton';
 import UiChips from '@ai.all/ui/styled/UiChips';
+import UiConsent from '@ai.all/ui/styled/UiConsent';
 import UiCounter from '@ai.all/ui/styled/UiCounter';
 import UiField from '@ai.all/ui/styled/UiField';
 import UiPriceBox from '@ai.all/ui/styled/UiPriceBox';
@@ -651,8 +652,14 @@ import UiTabs from '@ai.all/ui/styled/UiTabs';
 import LegacyIcon from '@ai.all/ui/components/ui/UiIcon.vue';
 const Lightbox = defineAsyncComponent(() => import('@ai.all/ui/styled/UiLightbox'));
 const open = ref(false);
+const query = new URLSearchParams(location.search);
+const consentPage = query.has('consent');
+const version = Number(query.get('consent')) || 1;
 const view = ref('');
 const count = ref(0.2);
+const settings = ref(false);
+const choice = ref(null);
+const purposes = [{ id: 'analytics', label: 'Analytics' }, { id: 'marketing', label: 'Marketing' }];
 const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
 </script>
 <template>
@@ -671,6 +678,14 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
     <UiSwitch :model-value="true" label="News" name="news" value="yes" />
   </form>
   <LegacyIcon name="check" />
+  <div v-if="consentPage">
+    <UiConsent v-model:open="settings" title="Cookies" :version="version" :categories="purposes" @consent="choice = $event">
+      <a href="/cookies">Cookie policy</a>
+    </UiConsent>
+    <div style="height: 200vh"></div>
+    <button type="button" @click="settings = true">Cookie settings</button>
+    <output>{{ choice ? choice.analytics + '/' + choice.marketing : 'none' }}</output>
+  </div>
   <Lightbox v-if="open" :open="open" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E" alt="Example" @close="open = false" />
 </template>
 `,
@@ -782,8 +797,109 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
       ['news', 'yes'],
     ]);
   });
+  await inspect(vitePreview.origin, 'UiConsent', async (page) => {
+    const bar = page.getByRole('region', { name: 'Cookies' });
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('ui-consent')));
+    const press = (name) => bar.locator(`[data-consent="${name}"]`).click();
+    const result = page.locator('output');
+    const visit = (version = 1) => page.goto(`${vitePreview.origin}/?consent=${version}`);
+    const fresh = async () => {
+      await page.evaluate(() => localStorage.clear());
+      await visit();
+      await bar.waitFor();
+    };
+
+    // first visit: asks, stores nothing, leaves the focus alone, and the three buttons look the same
+    await visit();
+    await bar.waitFor();
+    assert.equal(await stored(), null);
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
+    const looks = await bar.locator('.btn').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { backgroundColor, color, fontWeight } = getComputedStyle(node);
+        const { width, height, top } = node.getBoundingClientRect();
+        return [backgroundColor, color, fontWeight, width, height, top].map(String).join();
+      }),
+    );
+    assert.equal(looks.length, 3);
+    assert.equal(new Set(looks).size, 1, looks.join(' | '));
+
+    // on a phone the three are stacked and nothing sticks out
+    await page.setViewportSize({ width: 390, height: 800 });
+    const phone = await bar.evaluate((node) => ({
+      lefts: new Set([...node.querySelectorAll('.btn')].map((b) => b.offsetLeft)).size,
+      widths: new Set([...node.querySelectorAll('.btn')].map((b) => b.offsetWidth)).size,
+      overflow: node.scrollWidth - node.clientWidth,
+    }));
+    assert.deepEqual(phone, { lefts: 1, widths: 1, overflow: 0 });
+    await page.setViewportSize({ width: 1440, height: 960 });
+
+    // the bar never covers the focused element, at the end of the page included
+    const footer = page.getByRole('button', { name: 'Cookie settings' });
+    await footer.focus();
+    const covered = await footer.evaluate(
+      (node) =>
+        node.getBoundingClientRect().bottom >
+        document.querySelector('.consent').getBoundingClientRect().top,
+    );
+    assert.equal(covered, false);
+
+    // reject is kept: no question on the next page view, and the site gets the stored choice
+    await press('reject');
+    await bar.waitFor({ state: 'detached' });
+    const { v, at, locale, ...rejected } = await stored();
+    assert.deepEqual(rejected, { analytics: false, marketing: false });
+    assert.deepEqual([v, locale, Number.isNaN(Date.parse(at))], [1, 'en', false]);
+    assert.equal(await page.evaluate(() => document.documentElement.style.paddingBottom), '');
+    await visit();
+    await page.getByText('false/false').waitFor();
+    assert.equal(await bar.count(), 0);
+
+    // the footer link opens the settings, Escape keeps the choice and gives the focus back
+    await footer.click();
+    await bar.locator('[data-consent="save"]').waitFor();
+    assert.equal(await bar.evaluate((node) => node === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    await bar.waitFor({ state: 'detached' });
+    assert.equal(await footer.evaluate((node) => node === document.activeElement), true);
+    assert.equal((await stored()).at, at);
+
+    // one category on, saved, then withdrawn
+    await footer.click();
+    const analytics = bar.getByRole('switch', { name: 'Analytics' });
+    assert.equal(await analytics.isChecked(), false);
+    await analytics.focus();
+    await page.keyboard.press('Space');
+    await press('save');
+    assert.equal(await result.textContent(), 'true/false');
+    await footer.click();
+    assert.equal(await analytics.isChecked(), true);
+    await press('reject');
+    assert.equal(await result.textContent(), 'false/false');
+
+    // a new version asks again; accept allows everything
+    await visit(2);
+    await press('accept');
+    assert.equal(await result.textContent(), 'true/true');
+    assert.equal((await stored()).v, 2);
+
+    // Escape on the first question is a reject, from the settings as well
+    await fresh();
+    await press('settings');
+    assert.equal(await analytics.isChecked(), false);
+    await page.keyboard.press('Escape');
+    await bar.waitFor({ state: 'detached' });
+    assert.equal(await result.textContent(), 'false/false');
+
+    // a broken stored value asks again
+    await page.evaluate(() => localStorage.setItem('ui-consent', '{'));
+    await visit();
+    await bar.waitFor();
+  });
   vitePreview.stop();
-  console.log('PASS Vue/Vite ESM, modular CSS, SSR, types, legacy SFC and lazy Lightbox');
+  console.log(
+    'PASS Vue/Vite ESM, modular CSS, SSR, types, legacy SFC, lazy Lightbox and UiConsent',
+  );
 } finally {
   for (const stop of servers) stop();
   await browser?.close();

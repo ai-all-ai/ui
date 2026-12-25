@@ -91,8 +91,6 @@ onBeforeUnmount(() => {
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-modal);
-}
-.modal {
   &[open] {
     animation: modal-in 180ms ease-out;
   }
@@ -176,19 +174,17 @@ onBeforeUnmount(() => {
     color: var(--color-ink-600);
     cursor: pointer;
   }
-}
-.modal > .card > .close:hover {
-  background: var(--color-accent-soft);
-  color: var(--color-ink);
-}
-.modal > .card > .close > svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-}
-.modal {
+  & > .card > .close:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+  & > .card > .close > svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
   & > .card > .head {
     display: grid;
     gap: var(--space-2);

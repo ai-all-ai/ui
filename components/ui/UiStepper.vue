@@ -34,8 +34,6 @@ defineProps<{ steps: string[]; current: number; label: string }>();
   overflow-x: auto;
   list-style: none;
   scrollbar-width: none;
-}
-.stepper {
   & > .step {
     display: flex;
     flex: none;
@@ -47,15 +45,13 @@ defineProps<{ steps: string[]; current: number; label: string }>();
     color: var(--color-ink-600);
     font-size: var(--text-sm);
   }
-}
-.stepper > .step + .step::before {
-  content: '';
-  width: 1.5rem;
-  height: 1px;
-  margin-right: var(--space-2);
-  background: var(--color-line-strong);
-}
-.stepper {
+  & > .step + .step::before {
+    content: '';
+    width: 1.5rem;
+    height: 1px;
+    margin-right: var(--space-2);
+    background: var(--color-line-strong);
+  }
   & > .step > .num {
     display: grid;
     place-items: center;
@@ -66,27 +62,27 @@ defineProps<{ steps: string[]; current: number; label: string }>();
     background: var(--color-surface);
     font-weight: 600;
   }
-}
-.stepper > .step > .num > svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-.stepper > .step.-done > .num {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-}
-.stepper > .step[aria-current='step'] {
-  background: var(--color-accent-soft);
-  color: var(--color-ink);
-  font-weight: 600;
-}
-.stepper > .step[aria-current='step'] > .num {
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  color: var(--color-brand-contrast);
+  & > .step > .num > svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  & > .step.-done > .num {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+  }
+  & > .step[aria-current='step'] {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  & > .step[aria-current='step'] > .num {
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+    color: var(--color-brand-contrast);
+  }
 }
 @container (width < 30rem) {
   .stepper > .step:not([aria-current='step']) > .label {

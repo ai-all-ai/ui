@@ -14,6 +14,8 @@ const names = (await readdir(input))
   .map((file) => file.slice(0, -4));
 const core = names.filter((name) => name !== 'UiDevTools');
 const styles = new Map();
+// A component may use another one: `import UiButton from './UiButton.vue'`.
+const SIBLING = /(from\s*['"]\.\/)(Ui\w+)\.vue(['"])/g;
 const write = (file, code) => writeFile(join(dist, file), code);
 const minifyCSS = async (css) => (await transform(css, { loader: 'css', minify: true })).code;
 
@@ -47,7 +49,7 @@ for (const name of names) {
     minify: true,
     legalComments: 'eof',
   });
-  await write(`components/${name}.mjs`, code.code);
+  await write(`components/${name}.mjs`, code.code.replace(SIBLING, '$1$2.mjs$3'));
   const blocks = [];
   for (const style of descriptor.styles) {
     const result = await compileStyleAsync({
@@ -62,9 +64,10 @@ for (const name of names) {
   const css = blocks.join('\n');
   styles.set(name, css);
   await write(`styles/${name}.css`, await minifyCSS(css));
+  const siblings = [...source.matchAll(SIBLING)].map((match) => match[2]);
   await write(
     `styled/${name}.mjs`,
-    `import '../styles/${name}.css';\nexport { default } from '../components/${name}.mjs';\n`,
+    `${siblings.map((child) => `import './${child}.mjs';\n`).join('')}import '../styles/${name}.css';\nexport { default } from '../components/${name}.mjs';\n`,
   );
 }
 

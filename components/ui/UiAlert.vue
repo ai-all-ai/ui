@@ -28,8 +28,6 @@ withDefaults(defineProps<{ tone?: 'info' | 'success' | 'warning' | 'danger'; tit
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-sm);
-}
-.alert {
   & > .title {
     margin: 0;
     font-weight: 700;

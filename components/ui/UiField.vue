@@ -99,8 +99,6 @@ const describedBy = computed(
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-}
-.field {
   & > .label {
     color: var(--color-ink-700);
     font-size: var(--text-sm);
@@ -121,16 +119,14 @@ const describedBy = computed(
     font: inherit;
     font-size: var(--control-font);
   }
-}
-.field > .input.-area {
-  min-height: 6rem;
-  padding-block: var(--space-2);
-  resize: vertical;
-}
-.field > .input::placeholder {
-  color: var(--control-placeholder);
-}
-.field {
+  & > .input.-area {
+    min-height: 6rem;
+    padding-block: var(--space-2);
+    resize: vertical;
+  }
+  & > .input::placeholder {
+    color: var(--control-placeholder);
+  }
   &.-error > .input {
     border-color: var(--color-danger);
   }
@@ -145,17 +141,17 @@ const describedBy = computed(
   & > .error {
     font-weight: 600;
   }
-}
-.field.-disabled {
-  opacity: 0.5;
-}
-.field.-disabled > .input {
-  cursor: not-allowed;
-}
-.field.-small {
-  --field-height: var(--control-height-small, 2.25rem);
-}
-.field.-big {
-  --field-height: var(--control-height-big, 3.25rem);
+  &.-disabled {
+    opacity: 0.5;
+  }
+  &.-disabled > .input {
+    cursor: not-allowed;
+  }
+  &.-small {
+    --field-height: var(--control-height-small, 2.25rem);
+  }
+  &.-big {
+    --field-height: var(--control-height-big, 3.25rem);
+  }
 }
 </style>

@@ -5,7 +5,7 @@
 ## 1. Core Rules for Agents
 
 1. **Tokens-Only Styling:**
-   Every UI component must consume semantic CSS variables (`var(--color-*)`, `var(--radius-*)`, `var(--font-*)`). Never hard-code hex or rgb color literals.
+   Every UI component must consume semantic CSS variables (`var(--color-*)`, `var(--radius-*)`, `var(--font-*)`). Never hard-code hex or rgb color literals; a raw colour is allowed only as a fallback, `var(--color-line, #ddd)`.
 
 2. **Naming Convention (short, not BEM):**
    - The root is one short name: `.btn`, `.tabs`, `.counter`.
@@ -39,5 +39,8 @@
    ```
 
 6. **Developer Tools:**
-   `<UiDevTools />` goes once in `app.vue` or the default layout and covers the whole site: layout grid (`Alt+G`), baseline rhythm (`Alt+R`), outlines (`Alt+O`), viewport size (`Alt+S`) and a visual a11y/SEO check (`Alt+A`). The `/ui` Dev tools tab switches each one. Site setting `runtimeConfig.public.uiDevTools`: `dev` (default), `always` or `off`; env `NUXT_PUBLIC_UI_DEV_TOOLS`. Layout tokens: `--content-width`, `--page-gutter`, `--grid-gutter`, `--grid-edge`, `--rhythm-step`.
+   `<UiDevTools />` goes once in `app.vue` or the default layout and covers the whole site: layout grid (`Alt+G`), baseline rhythm (`Alt+R`), outlines (`Alt+O`), viewport size (`Alt+S`) and a visual a11y/SEO check (`Alt+A`). The `/ui` Tools tab switches each one. Site setting `runtimeConfig.public.uiDevTools`: `dev` (default), `always` or `off`; env `NUXT_PUBLIC_UI_DEV_TOOLS`. Layout tokens: `--content-width`, `--page-gutter`, `--grid-gutter`, `--grid-edge`, `--rhythm-step`.
    The source gallery at `/ui/ds` is a development-only media workflow, not a production image pipeline. Read `node_modules/@ai.all/ui/docs/GALLERY.md` before configuring or changing it.
+
+7. **Cookie Consent:**
+   Use `UiConsent` instead of writing a banner. It asks, stores the choice and reports it through `@consent`; it does not block scripts. Load every optional script from that event, by category, and put a "Cookie settings" link in the footer (`v-model:open`). Pass all texts in the page's language and raise `version` when categories, vendors or purposes change. Read `node_modules/@ai.all/ui/docs/SITE-SETUP.md`, section "Cookie consent", first.

@@ -21,57 +21,57 @@ defineProps<{ items: { title: string; text: string }[] }>();
 .tline-frame {
   container-type: inline-size;
   min-width: 0;
-}
-.tline-frame > .tline {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tline-frame > .tline {
-  & > .step {
-    position: relative;
+  & > .tline {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-4);
     margin: 0;
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    text-align: center;
+    padding: 0;
+    list-style: none;
   }
-}
-.tline-frame > .tline > .step + .step::before {
-  content: '';
-  position: absolute;
-  top: 1rem;
-  right: calc(50% + 1.4rem);
-  width: calc(100% + var(--space-4) - 2.8rem);
-  height: 1px;
-  background: var(--color-line-strong);
-}
-.tline-frame > .tline {
-  & > .step > .num {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    margin-bottom: var(--space-2);
-    border-radius: 50%;
-    background: var(--color-brand);
-    color: var(--color-brand-contrast);
-    font-size: var(--text-sm);
-    font-weight: 600;
+  & > .tline {
+    & > .step {
+      position: relative;
+      margin: 0;
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2);
+      text-align: center;
+    }
   }
-  & > .step > .title {
-    color: var(--color-ink);
-    font-size: var(--text-sm);
-    font-weight: 600;
+  & > .tline > .step + .step::before {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    right: calc(50% + 1.4rem);
+    width: calc(100% + var(--space-4) - 2.8rem);
+    height: 1px;
+    background: var(--color-line-strong);
   }
-  & > .step > .text {
-    color: var(--color-ink-600);
-    font-size: var(--text-xs);
-    line-height: 1.45;
+  & > .tline {
+    & > .step > .num {
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      margin-bottom: var(--space-2);
+      border-radius: 50%;
+      background: var(--color-brand);
+      color: var(--color-brand-contrast);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+    & > .step > .title {
+      color: var(--color-ink);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+    & > .step > .text {
+      color: var(--color-ink-600);
+      font-size: var(--text-xs);
+      line-height: 1.45;
+    }
   }
 }
 @container (width < 64rem) {
