@@ -2,11 +2,32 @@
 // Default button; primary, secondary, outline, ghost or link are opt-in; small and big are opt-in; `onDark` for dark bands.
 // States: hover, active (pressed), focus-visible, disabled, loading. The -hover, -active and -focus
 // classes force a state for the brandbook only. Icons go in the slot (UiIcon); `square` makes an icon-only button.
+// `shape` is separate from the colour: pill or rect, for any variant; without it the button takes --ui-button-radius.
+// Any other `variant` is the site's own: it becomes a class (`.btn.-tinted`) that the site colours in its CSS.
+const variants = [
+  'primary',
+  'secondary',
+  'bright',
+  'light',
+  'outline',
+  'ghost',
+  'transparent',
+  'link',
+] as const;
 withDefaults(
   defineProps<{
     href?: string;
     variant?:
-      'primary' | 'secondary' | 'bright' | 'light' | 'outline' | 'ghost' | 'transparent' | 'link';
+      | 'primary'
+      | 'secondary'
+      | 'bright'
+      | 'light'
+      | 'outline'
+      | 'ghost'
+      | 'transparent'
+      | 'link'
+      | (string & {});
+    shape?: 'pill' | 'rect';
     size?: 'small' | 'md' | 'big';
     onDark?: boolean;
     block?: boolean;
@@ -18,6 +39,7 @@ withDefaults(
   {
     href: undefined,
     variant: undefined,
+    shape: undefined,
     size: 'md',
     onDark: false,
     block: false,
@@ -36,8 +58,15 @@ withDefaults(
     data-ui-button
     :class="[
       variant ? `-${variant}` : '',
+      shape ? `-${shape}` : '',
       size === 'md' ? '' : `-${size}`,
-      { '-on-dark': onDark, '-block': block, '-square': square, '-loading': loading },
+      {
+        '-custom': variant && !(variants as readonly string[]).includes(variant),
+        '-on-dark': onDark,
+        '-block': block,
+        '-square': square,
+        '-loading': loading,
+      },
     ]"
     :href="href && !disabled && !loading ? href : undefined"
     :role="href && (disabled || loading) ? 'link' : undefined"
@@ -67,7 +96,7 @@ withDefaults(
   min-height: var(--btn-height, var(--control-height));
   padding: 0 var(--ui-button-padding-inline, var(--space-6));
   border: 1px solid var(--btn-line, transparent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ui-button-radius, var(--radius-pill));
   background: var(--btn-bg, var(--ui-button-background, var(--color-ink)));
   color: var(--btn-ink, var(--ui-button-color, var(--color-paper)));
   font: inherit;
@@ -87,6 +116,14 @@ withDefaults(
     width: 1.15em;
     height: 1.15em;
     flex: none;
+  }
+
+  /* Shapes, for every variant; a link button has no box and keeps its own corners */
+  &.-pill {
+    border-radius: var(--radius-pill);
+  }
+  &.-rect {
+    border-radius: var(--radius-md);
   }
 
   /* Variants on light surfaces */
@@ -153,7 +190,16 @@ withDefaults(
   &.-on-dark {
     --btn-ring: var(--color-inverse-ink);
   }
-  &.-on-dark:not(.-secondary, .-bright, .-light, .-outline, .-ghost, .-transparent, .-link) {
+  &.-on-dark:not(
+      .-secondary,
+      .-bright,
+      .-light,
+      .-outline,
+      .-ghost,
+      .-transparent,
+      .-link,
+      .-custom
+    ) {
     --btn-ink-hover: var(--btn-ink, var(--color-inverse));
     --btn-bg: var(--ui-button-inverse-background, var(--color-inverse-ink));
     --btn-ink: var(--ui-button-inverse-color, var(--color-inverse));
@@ -185,7 +231,7 @@ withDefaults(
     --btn-ink-hover: var(--color-inverse-ink-600);
   }
 
-  /* Sizes and shapes */
+  /* Sizes and layout */
   &.-small {
     --btn-height: var(--control-height-small, 2.25rem);
     padding: 0 var(--ui-button-small-padding-inline, var(--space-4));

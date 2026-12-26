@@ -1,7 +1,7 @@
 // Checks the packed package: Nuxt, SSR, production and migration.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { globSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -236,6 +236,224 @@ async function linksOpenTheirTarget(page, origin) {
   await page.getByText('Site breadcrumb').waitFor();
 }
 
+// The site's own components stand in the same catalogue as the package's, and one search finds everything.
+async function siteStandsInTheBrandbook(page, origin) {
+  const live = () =>
+    page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+  const find = async (text) => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator('.kithead .controls').hover();
+    await page.locator('.kithead .finder button').first().click();
+    await page.locator('#brandbook-search').fill(text);
+    return page.locator('.finder .results button');
+  };
+  await page.goto(origin + '/ui?tab=components');
+  await live();
+  const hero = page.locator('#SITE-HeroBlock');
+  assert.match(await hero.innerText(), /First screen of the site\./);
+  assert.equal(await page.getByText('Live hero').count(), 0, 'a block runs only when asked to');
+  await hero.getByRole('button', { name: 'Show HeroBlock' }).click();
+  await page.getByText('Live hero').waitFor();
+  assert.match(await page.locator('#SITE-PlanCard .stage').innerText(), /It needs title/);
+  assert.match(await page.locator('#SITE-UiBreadcrumb').innerText(), /Compare with the original/);
+  assert.equal(await page.locator('#catalog a[href$="#SITE-HeroBlock"]').count(), 1);
+
+  assert.match(await (await find('hero')).first().innerText(), /Hero Block/);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/#SITE-HeroBlock$/);
+  for (const [text, url] of [
+    ['chevron-left', /#icon-chevron-left$/],
+    ['radius-base', /#theme-tokens$/],
+    ['pricing', /#site-pricing$/],
+    ['logo', /tab=logo$/],
+  ]) {
+    await find(text);
+    await page.keyboard.press('Enter');
+    await page.waitForURL(url);
+  }
+  await page.getByText('Logo of the site').waitFor();
+  await page.goto(origin + '/ui?tab=logo');
+  await page.getByText('Logo of the site').waitFor();
+
+  // two shapes for each colour; the variant of the site colours one button and a whole section
+  await page.goto(origin + '/ui?tab=components#BTN-11');
+  const corner = (nodes) => [
+    ...new Set(nodes.map((x) => parseFloat(getComputedStyle(x).borderRadius))),
+  ];
+  const pills = await page.locator('#BTN-11 .btn.-pill').evaluateAll(corner);
+  const boxes = await page.locator('#BTN-11 .btn.-rect').evaluateAll(corner);
+  assert.equal(await page.locator('#BTN-11 .btn.-rect').count(), 16);
+  assert.ok(pills.length === 1 && pills[0] > 100, `pills: ${pills}`);
+  assert.deepEqual(boxes, [8]);
+  const fills = await page
+    .locator('#BTN-12 .btn:not(.-outline)')
+    .evaluateAll((nodes) => [...new Set(nodes.map((x) => getComputedStyle(x).backgroundColor))]);
+  assert.equal(fills.length, 1, `fills of the site variant: ${fills}`);
+}
+
+const blocksPage = `<script setup lang="ts">
+const pages = [{ title: 'Members', text: 'Fees', to: '/blocks#c' }, { title: 'Castaño', to: '/' }];
+const languages = [{ code: 'es', href: '/', note: 'Home page' }, { code: 'en' }, { code: 'fr', soon: true }];
+</script>
+<template>
+  <div>
+    <header style="position: sticky; top: 0; z-index: 20; background: white">
+      <div class="bar" style="position: relative; display: flex; height: 64px">
+        <UiSearch collapsed :entries="pages" action="/find" :go="navigateTo" />
+        <UiLangPicker class="full" view="full" :languages="languages" current="en" :go="navigateTo" />
+        <UiLangPicker class="codes" :languages="languages" current="en" inline />
+        <a class="buy" href="/blocks#d" aria-label="Buy the lamp" data-cursor="Buy"><svg width="60" height="40" /></a>
+        <button class="named" type="button" aria-label="Print the page">⎙</button>
+        <button class="told" type="button" data-tip="Free until the day before">Cancel</button>
+        <UiLangPicker class="single" :languages="languages.slice(1, 2)" current="en" />
+      </div>
+    </header>
+    <main style="--page-nav-top: 64px">
+      <UiPageNav />
+      <UiSlider v-slot="{ item }" :items="[1, 2, 3, 4, 5]" label="Offers"><div style="height: 99px">{{ item }}</div></UiSlider>
+      <section v-for="x in 'abcde'" :id="x" :key="x" style="height: 700px"><h2>Part {{ x }}</h2></section>
+    </main>
+    <UiTips />
+    <UiCursor />
+  </div>
+</template>
+`;
+async function blocksWork(page, origin) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin + '/blocks');
+  await page.locator('.page-nav').waitFor(); // found on the live page
+  await page.evaluate(() => (window.sameLoad = true));
+  const current = () => page.locator('.page-nav [aria-current]').innerText();
+
+  await page.locator('.page-nav').getByText('Part c').click();
+  await page.waitForFunction(
+    () => document.querySelector('.page-nav [aria-current]')?.textContent.trim() === 'Part c',
+  );
+  const gap = await page.evaluate(
+    () =>
+      document.querySelector('#c').getBoundingClientRect().top -
+      document.querySelector('.page-nav').getBoundingClientRect().bottom,
+  );
+  assert.ok(gap >= 0 && gap < 2, `a section starts ${gap}px below the line`);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(100);
+  assert.equal(await current(), 'Part e');
+  await page.getByRole('link', { name: 'Back to top' }).click();
+  await page.waitForFunction(() => scrollY === 0);
+
+  // the field takes the row of the header; Escape gives it back with the focus
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const [field, bar] = await Promise.all(
+    ['.site-search > .form', 'header > .bar'].map((x) => page.locator(x).boundingBox()),
+  );
+  assert.deepEqual(field, bar);
+  await page.keyboard.type('castano');
+  await page.locator('.site-search .result').waitFor();
+  assert.equal(await page.locator('.site-search .status').innerText(), '1 result');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement?.matches('.opener'));
+  await page.keyboard.press('Enter');
+  await page.locator('.query').waitFor();
+  await page.keyboard.type('membres');
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/\/blocks#c$/);
+
+  // a slide less than the row on a phone, whole slides on a wide window
+  const slider = page.locator('.slider');
+  const shown = () =>
+    slider.evaluate((el) => {
+      const { width } = el.querySelector('.track').getBoundingClientRect();
+      return [width / el.querySelector('.slide').offsetWidth, el.querySelectorAll('.dot').length];
+    });
+  const [three, dots] = await shown();
+  assert.ok(three > 3 && three < 3.2 && dots === 3, `${three} slides, ${dots} dots`);
+  await slider.getByRole('button', { name: 'Next' }).click();
+  await page.waitForFunction(() => document.querySelector('.slider .track').scrollLeft > 400);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForFunction(() => document.querySelectorAll('.slider .dot').length === 5);
+  assert.ok((await shown())[0] > 1.1, 'the next slide shows at the edge');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+
+  // tips: the name of a button without words, a text of its own that is also its description, and a tap
+  const tip = page.locator('.tip:popover-open');
+  const told = page.locator('.told');
+  await page
+    .locator('.named')
+    .evaluate((node) => (node.innerHTML = '<svg width="20" height="20" />'));
+  await page.locator('.named').hover();
+  await tip.waitFor();
+  assert.equal((await tip.innerText()).trim(), 'Print the page');
+  assert.equal(await tip.getAttribute('aria-hidden'), 'true');
+  await tip.hover();
+  await page.waitForTimeout(250);
+  assert.equal(await tip.count(), 1, 'the tip can be pointed at');
+  await page.keyboard.press('Escape');
+  assert.equal(await tip.count(), 0);
+  await page.mouse.move(5, 700);
+  await page.locator('.named').focus();
+  await page.keyboard.press('Tab');
+  await tip.waitFor();
+  assert.equal((await tip.innerText()).trim(), 'Free until the day before');
+  const described = await told.getAttribute('aria-describedby');
+  assert.equal(described, await tip.getAttribute('id'));
+  const box = await tip.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 390, 'the tip stays in the window');
+  await told.evaluate((node) => node.blur());
+  assert.equal(await tip.count(), 0);
+  assert.equal(await told.getAttribute('aria-describedby'), null);
+  const tapOn = (selector) =>
+    page.locator(selector).evaluate((node) => {
+      const at = { bubbles: true, pointerType: 'touch' };
+      node.dispatchEvent(new PointerEvent('pointerover', at));
+      node.dispatchEvent(new PointerEvent('pointerdown', at));
+      node.click();
+    });
+  await tapOn('.named');
+  await page.waitForTimeout(350);
+  assert.equal(await tip.count(), 0, 'a tap on an icon button only does its work');
+  await tapOn('.told');
+  await tip.waitFor();
+  await tapOn('#a h2');
+  assert.equal(await tip.count(), 0);
+
+  // the pointer as a label: for a mouse, over its element only, and the press goes to the link
+  const cursor = page.locator('.cursor:popover-open');
+  const buy = page.locator('.buy');
+  await buy.hover();
+  await cursor.waitFor();
+  assert.equal((await cursor.innerText()).trim(), 'Buy');
+  assert.equal(await buy.evaluate((node) => getComputedStyle(node).cursor), 'none');
+  await page.waitForTimeout(350);
+  assert.equal(await tip.count(), 0, 'one label at a time');
+  const [link, over] = [await buy.boundingBox(), await cursor.boundingBox()];
+  assert.ok(
+    Math.abs(link.x + link.width / 2 - over.x - over.width / 2) < 2,
+    'it follows the mouse',
+  );
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForURL(/#d$/);
+  await page.mouse.move(5, 700);
+  await page.waitForFunction(() => !document.querySelector('.cursor:popover-open'));
+  assert.notEqual(await buy.evaluate((node) => getComputedStyle(node).cursor), 'none');
+  await tapOn('.buy');
+  assert.equal(await cursor.count(), 0, 'a finger sees no label');
+
+  assert.equal(await page.locator('.single').count(), 0, 'one language: nothing to choose');
+  await page.locator('.full summary').click();
+  assert.equal(await page.locator('.full a').count(), 1);
+  assert.match(await page.locator('.full a').innerText(), /^Español\s+Home page\s+ES$/);
+  assert.equal((await page.locator('.codes').innerText()).replace(/\s+/g, ' ').trim(), 'ES EN');
+  assert.match(await page.locator('.full .-soon').innerText(), /^Français\s+FR$/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.full[open]').count(), 0);
+  await page.locator('.full summary').click();
+  await page.locator('.full a').click();
+  await page.waitForURL(origin + '/');
+  assert.equal(await page.evaluate(() => window.sameLoad), true, 'the router of the site is used');
+}
+
 const nuxtCli = join('node_modules', 'nuxt', 'bin', 'nuxt.mjs');
 const vue = { vue: version('vue') };
 const nuxt = { ...vue, nuxt: version('nuxt') };
@@ -424,18 +642,44 @@ try {
 import Brandbook from '@ai.all/ui/templates/ui.vue';
 </script>
 <template>
-  <Brandbook :sections="[{ id: 'pricing', name: 'Pricing' }]">
+  <Brandbook :sections="[{ id: 'pricing', name: 'Pricing' }, { id: 'logo', name: 'Logo', tab: true }]">
     <template #pricing><p>Pricing of the site</p></template>
+    <template #logo><p>Logo of the site</p></template>
     <template #UiBreadcrumb><p>Site breadcrumb</p></template>
   </Brandbook>
 </template>
 `,
   );
+  put(
+    app,
+    'app/components/HeroBlock.vue',
+    '<!-- First screen of the site. -->\n<template><p>Live hero</p></template>\n',
+  );
+  put(
+    app,
+    'app/components/PlanCard.vue',
+    '<script setup lang="ts">\ndefineProps<{ title: string }>();\n</script>\n<template><p>{{ title }}</p></template>\n',
+  );
+  put(app, 'app/components/ui/UiBreadcrumb.vue', '<template><p>Own breadcrumb</p></template>\n');
+  put(app, 'app/pages/blocks.vue', blocksPage);
   const sections = await serve(app, [nuxtCli, 'dev', '--host', '127.0.0.1'], '/ui');
   await inspect(sections.origin, 'Nuxt dev site sections', (page) =>
     linksOpenTheirTarget(page, sections.origin),
   );
+  await inspect(sections.origin, 'Shared catalogue, site tab and one search', (page) =>
+    siteStandsInTheBrandbook(page, sections.origin),
+  );
+  await inspect(sections.origin, 'Site search, languages, page navigation and slider', (page) =>
+    blocksWork(page, sections.origin),
+  );
   sections.stop();
+  for (const file of [
+    'app/components/HeroBlock.vue',
+    'app/components/PlanCard.vue',
+    'app/components/ui/UiBreadcrumb.vue',
+    'app/pages/blocks.vue',
+  ])
+    rmSync(join(app, file));
   put(app, 'app/pages/ui.vue', managedPage);
   // an update keeps the site's gallery setting, and the gallery still serves afterwards
   ui(app, 'update');
@@ -621,7 +865,9 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
     await fill(block(layouts['padding only']).repeat(3));
     await page.keyboard.press('Alt+g');
     for (const [name, style] of Object.entries(layouts)) {
-      await fill(block(style).repeat(3));
+      // one narrow centred block, such as a form, is not the container
+      const narrow = `<section style="padding-inline:max(24px,(100% - 73rem) / 2)"><div style="max-width:600px;margin-inline:auto">Form</div></section>`;
+      await fill(block(style).repeat(3) + narrow);
       for (const width of [390, 820, 1440, 1920, 2560]) {
         await page.setViewportSize({ width, height: 900 });
         await page.waitForTimeout(100);
@@ -752,7 +998,7 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
   const components = archive.files.filter(({ path }) =>
     /^dist\/components\/Ui\w+\.mjs$/.test(path),
   );
-  assert.equal(components.length, 27);
+  assert.equal(components.length, 33);
   put(
     vite,
     'ssr.mjs',
@@ -761,6 +1007,20 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
     import { createSSRApp, h } from 'vue';
     import { renderToString } from 'vue/server-renderer';
     import { UiButton } from '@ai.all/ui';
+    import { searchEntries, smallWords } from '@ai.all/ui/search';
+    const pages = [
+      { title: 'Restaurante', text: 'Castaño Gastronomía', keys: 'bar carta' },
+      { title: 'Hazte socio', text: 'Ventajas, cuota y alta', keys: 'carné' },
+      { title: 'Trámites', text: 'Hacerte socio y más' },
+    ];
+    const found = (text) => searchEntries(pages, text, { skip: smallWords.es }).map((x) => x.title);
+    assert.deepEqual(found('CASTANO'), ['Restaurante']);
+    assert.deepEqual(found('socios'), ['Hazte socio', 'Trámites']);
+    assert.deepEqual(found('cuota de socio'), ['Hazte socio']);
+    assert.deepEqual(found('cuota bar'), []);
+    assert.deepEqual(found('restaurnate'), ['Restaurante']);
+    assert.deepEqual(found('tienda'), []);
+    assert.deepEqual(found('  '), []);
     assert.match(await renderToString(createSSRApp(() => h(UiButton, null, () => 'Server ESM'))), /data-v-.*Server ESM/);
   `,
   );

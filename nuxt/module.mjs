@@ -5,14 +5,17 @@ import {
   addImports,
   addPlugin,
   addServerHandler,
+  addTemplate,
   createResolver,
   defineNuxtModule,
   extendPages,
   resolveAlias,
+  updateTemplates,
 } from 'nuxt/kit';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseRoots } from '../gallery/lib/ds.js';
+import { siteBlocks, siteBlocksModule } from './site-blocks.mjs';
 
 const managedPage =
   /^\s*<script setup lang=["']ts["']>\s*import Brandbook from ['"]@ai\.all\/ui\/templates\/ui\.vue['"];?\s*<\/script>\s*<template>\s*<Brandbook\s*\/>\s*<\/template>\s*$/;
@@ -157,6 +160,21 @@ export default defineNuxtModule({
     nuxt.options.runtimeConfig.public.uiDevTools ??= 'dev';
     nuxt.options.runtimeConfig.public.aiallUiBrandbook = includeBrandbook;
     if (includeTools || includeBrandbook) addPlugin(fromPackage('./dev-tools'));
+    if (includeBrandbook) {
+      const roots = nuxt.options._layers.map((layer) => layer.config.rootDir ?? layer.cwd);
+      const filename = 'aiall-ui-site.mjs';
+      addTemplate({
+        filename,
+        getContents: ({ app }) =>
+          siteBlocksModule(siteBlocks(app.components ?? [], roots, fromPackage('..'))),
+      });
+      addPlugin(fromPackage('./site-blocks-plugin'));
+      // a new, renamed or newly described component shows up without a restart
+      nuxt.hook('builder:watch', (_event, path) => {
+        if (path.endsWith('.vue'))
+          return updateTemplates({ filter: (template) => template.filename === filename });
+      });
+    }
 
     if (options.css) {
       const main = resolve(nuxt.options.srcDir, 'assets/css/main.css');

@@ -29,7 +29,7 @@
    - Never use `!important` in component styles.
 
 4. **Living Brandbook Integration:**
-   Every new or modified component appears on the `/ui` brandbook page (`app/pages/ui.vue`) from the npm package with a stable pattern ID (`BTN-01`, `MODAL-01`, `GRID-01`), every variant, size, state and the dark version, before a page uses it.
+   Every new or modified component appears on the `/ui` brandbook page (`app/pages/ui.vue`) from the npm package with a stable pattern ID (`BTN-01`, `MODAL-01`, `GRID-01`), every variant, size, state and the dark version, before a page uses it. In Nuxt the site's own components appear there by themselves as `SITE-<Name>`: start each file with a comment that says what the block is for, and search `/ui` before writing a new one.
 
 5. **Self-Verification:**
    Before committing, run the UI quality gates on the project's UI components:
@@ -48,5 +48,10 @@
    - Mark a chosen option, plan or payment method with `UiEdgeMark` on its top border, not with a check inside the text.
    - A slider that turns by itself uses `useTurns` and `UiSliderNav` with `v-model:playing`. Do not write another timer.
 
-8. **Cookie Consent:**
+8. **Header, Long Pages and Strips:**
+   - These parts are optional: add one only when the project needs it, by the table "Choose what you need" in the site setup guide.
+   - Use `UiSearch`, `UiLangPicker`, `UiPageNav`, `UiSlider`, `UiTips` and `UiCursor` instead of writing these again. Read `node_modules/@ai.all/ui/docs/SITE-SETUP.md` for their setup.
+   - A button colour of the site is a new `variant` name with a `.btn.-name` rule in the site's CSS, not a copy of the component. Corners are `shape` or `--ui-button-radius`.
+
+9. **Cookie Consent:**
    Use `UiConsent` instead of writing a banner. It asks, stores the choice and reports it through `@consent`; it does not block scripts. Load every optional script from that event, by category, and put a "Cookie settings" link in the footer (`v-model:open`). Pass all texts in the page's language and raise `version` when categories, vendors or purposes change. Read `node_modules/@ai.all/ui/docs/SITE-SETUP.md`, section "Cookie consent", first.

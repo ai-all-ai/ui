@@ -92,7 +92,7 @@ for (const [file, prefix, extension] of [
       .join('\n') + '\n',
   );
 }
-for (const name of ['dev-tools', 'turns']) {
+for (const name of ['dev-tools', 'flags', 'languages', 'search', 'turns']) {
   const source = await readFile(join(root, `runtime/${name}.ts`), 'utf8');
   await write(
     `runtime/${name}.mjs`,

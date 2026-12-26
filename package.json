@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ui",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Standalone Vue UI system, design tokens, Media Engine, Brandbook, and Nuxt developer tools",
   "keywords": [
     "ai.all",
@@ -60,6 +60,18 @@
     "./turns": {
       "types": "./dist/runtime/turns.d.ts",
       "import": "./dist/runtime/turns.mjs"
+    },
+    "./search": {
+      "types": "./dist/runtime/search.d.ts",
+      "import": "./dist/runtime/search.mjs"
+    },
+    "./flags": {
+      "types": "./dist/runtime/flags.d.ts",
+      "import": "./dist/runtime/flags.mjs"
+    },
+    "./languages": {
+      "types": "./dist/runtime/languages.d.ts",
+      "import": "./dist/runtime/languages.mjs"
     }
   },
   "bin": {

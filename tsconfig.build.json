@@ -11,7 +11,11 @@
     "outDir": "dist",
     "types": ["vite/client"],
     "paths": {
-      "@ai.all/ui/dev-tools": ["./runtime/dev-tools.ts"]
+      "@ai.all/ui/dev-tools": ["./runtime/dev-tools.ts"],
+      "@ai.all/ui/search": ["./runtime/search.ts"],
+      "@ai.all/ui/turns": ["./runtime/turns.ts"],
+      "@ai.all/ui/flags": ["./runtime/flags.ts"],
+      "@ai.all/ui/languages": ["./runtime/languages.ts"]
     }
   },
   "include": ["components/ui/*.vue", "runtime/*.ts"]

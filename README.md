@@ -23,6 +23,7 @@ UI gives a Vue 3 or Nuxt 4 site its components, design tokens and a living style
 | If you need to | Start with |
 | --- | --- |
 | Set up a site, its theme, cookie consent and updates | [Site setup](docs/SITE-SETUP.md) |
+| Decide which optional parts a project needs | [Choose what you need](docs/SITE-SETUP.md#choose-what-you-need) |
 | Use the Brandbook and the developer tools, or add your own sections | [Brandbook](docs/BRANDBOOK.md) |
 | Browse and process source images during development | [Source gallery](docs/GALLERY.md) |
 | Write or review component CSS | [CSS conventions](docs/CSS-CONVENTIONS.md) |
@@ -120,6 +121,10 @@ renders a compact text-link appearance on a native button when no `href` is
 provided. `variant="transparent"` keeps the button size and padding without a
 resting fill; its text and hover colors use `--ui-button-transparent-*` tokens.
 
+`shape="pill"` or `shape="rect"` sets the corners of one button in any colour, and
+`--ui-button-radius` those of all. Another `variant` name is the site's own; see
+[A button colour of the site](docs/SITE-SETUP.md#a-button-colour-of-the-site).
+
 Buttons, single-line fields and selects share `--control-height`,
 `--control-height-small` and `--control-height-big` (44, 36 and 52 px by default).
 Set those heights once in the theme to size the controls together. The button
@@ -129,9 +134,10 @@ use the same height for their width.
 `UiField`, `UiSelect`, `UiCheckbox` and `UiSwitch` take `name` and `disabled`; the
 name goes to the native control, so they work in a plain HTML form and `FormData`.
 
-- **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia` (with an optional caption), `UiEdgeMark` (the mark of a chosen block)
-- **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox` (one box, or one of several plans with `selected`), `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`; pause button, see [Site setup](docs/SITE-SETUP.md#a-slider-that-turns-by-itself)), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time)
-- **Organisms:** `UiCardGrid`, `UiModal`, `UiLightbox`, `UiConsent` (cookie consent; see [Site setup](docs/SITE-SETUP.md#cookie-consent))
+- **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; pill or rect; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia` (with an optional caption), `UiEdgeMark` (the mark of a chosen block)
+- **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox` (one box, or one of several plans with `selected`), `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`; pause button, see [Site setup](docs/SITE-SETUP.md#a-slider-that-turns-by-itself)), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time), `UiSearch` and `UiLangPicker` (see [Site setup](docs/SITE-SETUP.md#search-and-languages-in-the-header))
+- **Organisms:** `UiCardGrid`, `UiSlider` (see [Site setup](docs/SITE-SETUP.md#a-strip-of-slides)), `UiPageNav` (see [Site setup](docs/SITE-SETUP.md#navigation-on-a-long-page)), `UiModal`, `UiLightbox`, `UiConsent` (cookie consent; see [Site setup](docs/SITE-SETUP.md#cookie-consent))
+- **Extras, for the whole site:** `UiTips` (see [Site setup](docs/SITE-SETUP.md#tips-on-hover)), `UiCursor` (see [Site setup](docs/SITE-SETUP.md#a-pointer-with-a-label))
 - **Tools:** `UiDevTools` (layout grid, baseline rhythm, outlines, viewport size and a visual a11y/SEO check, in development)
 
 ## What UI owns

@@ -63,8 +63,8 @@ const contentBox = (): Box | undefined => {
   const page = document.documentElement.clientWidth;
   // <main> itself is the container
   if (limited(getComputedStyle(main)) && inner(main).width < page - 1) return inner(main);
-  const seen = new Map<string, Box & { n: number }>();
-  const collect = (parent: Element, byPadding: boolean) => {
+  type Seen = Map<string, Box & { n: number }>;
+  const collect = (parent: Element, byPadding: boolean, seen: Seen = new Map()) => {
     for (const el of parent.children) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || el.matches(CONTENT)) continue;
@@ -78,13 +78,14 @@ const contentBox = (): Box | undefined => {
           continue; // a centred text inside a container is not another container
         }
       }
-      collect(el, byPadding);
+      collect(el, byPadding, seen);
     }
+    return [...seen.values()].sort((a, b) => b.n - a.n || b.width - a.width)[0];
   };
-  collect(main, false);
-  // nothing limits the width: the container is made by side padding only
-  if (!seen.size) collect(main, true);
-  return [...seen.values()].sort((a, b) => b.n - a.n || b.width - a.width)[0];
+  const byWidth = collect(main, false);
+  const byPadding = collect(main, true);
+  // Sections with side padding only: one narrow block with a width of its own must not outvote them.
+  return byWidth && byPadding && byPadding.n < 3 * byWidth.n ? byWidth : byPadding;
 };
 const edge = ref(24); // --grid-edge in px
 const measureBox = () => {

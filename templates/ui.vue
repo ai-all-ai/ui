@@ -4,6 +4,7 @@ import './kit-header.css';
 import baseTheme from '../tokens/theme-base.css?raw';
 import {
   computed,
+  defineAsyncComponent,
   defineComponent,
   h,
   nextTick,
@@ -12,11 +13,14 @@ import {
   onMounted,
   reactive,
   ref,
+  shallowReactive,
   watch,
 } from 'vue';
 import type { Component, Ref } from 'vue';
-import { useHead, useRoute, useRouter, useRuntimeConfig } from '#imports';
+import { useHead, useNuxtApp, useRoute, useRouter, useRuntimeConfig } from '#imports';
 import { useUiDevTools } from '@ai.all/ui/dev-tools';
+import { flag } from '@ai.all/ui/flags';
+import { searchEntries } from '@ai.all/ui/search';
 import UiAccordion from '../components/ui/UiAccordion.vue';
 import UiAlert from '../components/ui/UiAlert.vue';
 import UiBreadcrumb from '../components/ui/UiBreadcrumb.vue';
@@ -27,15 +31,20 @@ import UiChips from '../components/ui/UiChips.vue';
 import UiConsent from '../components/ui/UiConsent.vue';
 import UiCopyButton from '../components/ui/UiCopyButton.vue';
 import UiCounter from '../components/ui/UiCounter.vue';
+import UiCursor from '../components/ui/UiCursor.vue';
 import UiEdgeMark from '../components/ui/UiEdgeMark.vue';
 import UiField from '../components/ui/UiField.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiImg from '../components/ui/UiImg.vue';
+import UiLangPicker from '../components/ui/UiLangPicker.vue';
 import UiLightbox from '../components/ui/UiLightbox.vue';
 import UiMedia from '../components/ui/UiMedia.vue';
 import UiModal from '../components/ui/UiModal.vue';
+import UiPageNav from '../components/ui/UiPageNav.vue';
 import UiPriceBox from '../components/ui/UiPriceBox.vue';
+import UiSearch from '../components/ui/UiSearch.vue';
 import UiSelect from '../components/ui/UiSelect.vue';
+import UiSlider from '../components/ui/UiSlider.vue';
 import UiSliderNav from '../components/ui/UiSliderNav.vue';
 import UiSpecs from '../components/ui/UiSpecs.vue';
 import UiStepper from '../components/ui/UiStepper.vue';
@@ -43,6 +52,7 @@ import UiSwitch from '../components/ui/UiSwitch.vue';
 import UiTabs from '../components/ui/UiTabs.vue';
 import UiTag from '../components/ui/UiTag.vue';
 import UiTimeline from '../components/ui/UiTimeline.vue';
+import UiTips from '../components/ui/UiTips.vue';
 
 useHead({
   title: 'Brandbook · /ui',
@@ -60,7 +70,8 @@ useHead({
 const galleryLink = useRuntimeConfig().public.aiallUiGallery === true;
 
 // Tabs: each tab is its own page of the brandbook, kept in the URL (?tab=) so it can be linked and reloaded.
-type BrandbookSection = { id: string; name: string };
+// A section of the site stands in Components; with `tab: true` it is a page of its own beside the package's.
+type BrandbookSection = { id: string; name: string; tab?: boolean };
 const props = defineProps<{
   sections?: BrandbookSection[];
   themeLabel?: string;
@@ -213,13 +224,13 @@ const legacyTab: Record<string, string> = {
   'component-theme': 'foundations',
   catalog: 'components',
 };
-const tabs: BrandbookSection[] = [
+const packageTabs: BrandbookSection[] = [
   { id: 'foundations', name: 'Base' },
   { id: 'components', name: 'Components' },
   { id: 'tools', name: 'Tools' },
 ];
-// The site's own sections (passed as `sections`) are shown inside Components, not as tabs.
-const siteSections = computed(() => {
+// The site's own sections (passed as `sections`): tabs of their own, or a part of Components.
+const ownSections = computed(() => {
   const ids = new Set<string>();
   return (props.sections ?? []).filter(({ id }) => {
     if (!/^[a-z][a-z0-9-]*$/.test(id) || ids.has(id)) return false;
@@ -227,9 +238,13 @@ const siteSections = computed(() => {
     return true;
   });
 });
-// `?tab=<section id>` still opens a site section: Components, filtered to Site. Package page names win.
-const isSiteLink = (id: string) =>
-  !tabs.some((x) => x.id === id) && !legacyTab[id] && siteSections.value.some((x) => x.id === id);
+// Package page names win over a section of the same name.
+const reserved = (id: string) => packageTabs.some((x) => x.id === id) || id in legacyTab;
+const siteTabs = computed(() => ownSections.value.filter((x) => x.tab && !reserved(x.id)));
+const siteSections = computed(() => ownSections.value.filter((x) => !x.tab));
+const tabs = computed(() => [...packageTabs, ...siteTabs.value]);
+// `?tab=<section id>` opens a section inside Components, filtered to Site.
+const isSiteLink = (id: string) => !reserved(id) && siteSections.value.some((x) => x.id === id);
 const route = useRoute();
 const router = useRouter();
 const tabLink = (id: string, hash = '') => ({
@@ -241,7 +256,7 @@ const tab = computed<string>({
   get: () => {
     const id = String(route.query.tab ?? '');
     if (isSiteLink(id)) return 'components';
-    return tabs.find((x) => x.id === (legacyTab[id] ?? id))?.id ?? 'foundations';
+    return tabs.value.find((x) => x.id === (legacyTab[id] ?? id))?.id ?? 'foundations';
   },
   set: (v) => void router.replace(tabLink(v)),
 });
@@ -253,7 +268,7 @@ async function reveal(hash: string) {
   const id = decodeURIComponent(hash.slice(1));
   if (!id) return;
   if (tab.value === 'components' && !document.getElementById(id)) {
-    componentFilter.value = siteSections.value.some((x) => `site-${x.id}` === id) ? 'site' : 'all';
+    componentFilter.value = 'all';
     await nextTick();
   }
   const el = document.getElementById(id);
@@ -875,7 +890,7 @@ const hlOn = (event: Event) => {
 };
 
 // Components: one entry per pattern ID. Name, description, classes and usage are what the copy buttons give.
-type Level = 'atom' | 'molecule' | 'organism';
+type Level = 'atom' | 'molecule' | 'organism' | 'extra' | 'site';
 type Entry = {
   id: string;
   name: string;
@@ -895,6 +910,15 @@ type Entry = {
     | 'transparent'
     | 'link';
   matrix?: string;
+  block?: SiteBlock;
+};
+// The site's own components, found by the Nuxt module (nuxt/site-blocks.mjs)
+type SiteBlock = {
+  name: string;
+  file: string;
+  description: string;
+  props: { name: string; required: boolean }[];
+  load: () => Promise<Component>;
 };
 const catalog: Entry[] = [
   {
@@ -1006,6 +1030,26 @@ const catalog: Entry[] = [
     description:
       'Icon before or after the label (UiIcon in the slot), icon-only square with aria-label, and full width for phones and forms.',
     usage: '<UiButton square aria-label="Search"><UiIcon name="search" /></UiButton>',
+  },
+  {
+    id: 'BTN-11',
+    name: 'Shapes: every colour as a pill and a rectangle',
+    level: 'atom',
+    component: 'UiButton',
+    classes: 'btn -pill, -rect',
+    description:
+      'The shape is separate from the colour. Without shape a button takes --ui-button-radius, so one line in the theme sets the shape of the whole site.',
+    usage: '<UiButton variant="primary" shape="rect">Get started</UiButton>',
+  },
+  {
+    id: 'BTN-12',
+    name: 'A variant of the site',
+    level: 'atom',
+    component: 'UiButton',
+    classes: 'btn -tinted -custom, buttons-tinted',
+    description:
+      'A colour the package does not have. Copy the sample into the site’s CSS and change its colours: the same rule makes one button or, as a class of a section, all its default and primary buttons.',
+    usage: '<UiButton variant="tinted">Book a visit</UiButton>',
   },
   {
     id: 'TAG-01',
@@ -1205,6 +1249,67 @@ const catalog: Entry[] = [
     matrix: 'SLIDER',
   },
   {
+    id: 'LANG-01',
+    name: 'Language picker',
+    level: 'molecule',
+    component: 'UiLangPicker',
+    classes:
+      'lang-picker -full, -inline, -up, -on-dark; current, panel, head, list, language, flag, note, soon',
+    description:
+      'Two menus in one: short, or full with codes, flags, notes and the languages that come later. The links keep the visitor on the same page. Opens without JavaScript; not shown while the site has one language.',
+    usage: '<UiLangPicker :languages="languages" :current="locale" :go="navigateTo" />',
+  },
+  {
+    id: 'TIP-01',
+    name: 'Tip on hover',
+    level: 'extra',
+    component: 'UiTips',
+    classes: 'tip',
+    description:
+      'One for the whole site, in app.vue. An icon button shows its aria-label by itself; data-tip shows a text of its own. On hover, on keyboard focus and, for data-tip, by a tap.',
+    usage: '<UiTips />',
+  },
+  {
+    id: 'CURSOR-01',
+    name: 'Pointer with a label',
+    level: 'extra',
+    component: 'UiCursor',
+    classes: 'cursor; text, picture',
+    description:
+      'Over a picture or a card the arrow becomes a large label, a picture or any look of the site. One for the whole site, in app.vue. For a mouse only: a finger and a keyboard use the link as it is.',
+    usage: '<UiCursor />',
+  },
+  {
+    id: 'PAGENAV-01',
+    name: 'Page navigation',
+    level: 'molecule',
+    component: 'UiPageNav',
+    classes: 'page-nav; row, link, -top',
+    description:
+      'The sections of a long page on one line that stays in reach, the one being read marked, and a way back to the top. It finds the sections itself.',
+    usage: '<UiPageNav />',
+  },
+  {
+    id: 'SEARCH-01',
+    name: 'Site search',
+    level: 'organism',
+    component: 'UiSearch',
+    classes: 'site-search -collapsed, -open; opener, form, query, results, status, list, result',
+    description:
+      'Results as you type from a list the site gives. Accents, plurals and a mistyped letter do not matter. With collapsed a magnifier turns the header row into the field.',
+    usage: '<UiSearch collapsed :entries="pages" action="/search" :go="navigateTo" />',
+  },
+  {
+    id: 'SLIDER-01',
+    name: 'Slider',
+    level: 'organism',
+    component: 'UiSlider',
+    classes: 'slider -single; track, slides, slide, bar, action',
+    description:
+      'A strip to swipe, with the next slide seen at the edge when they do not all fit. With seconds it turns by itself and has a pause button.',
+    usage: '<UiSlider :items="offers" label="Offers" v-slot="{ item }">{{ item.title }}</UiSlider>',
+  },
+  {
     id: 'GRID-01',
     name: 'Card grid',
     level: 'organism',
@@ -1244,6 +1349,33 @@ const catalog: Entry[] = [
       '<UiConsent v-model:open="settings" title="Cookies" :categories="[{ id: \'analytics\', label: \'Analytics\' }]" @consent="load">…</UiConsent>',
   },
 ];
+// A site component in the same card and the same list as the package's. The site can show it with a slot of its name.
+const kebab = (name: string) => name.replace(/\B([A-Z])/g, '-$1').toLowerCase();
+const siteBlocks = (useNuxtApp().$aiallUiSite ?? []) as SiteBlock[];
+const siteEntries: Entry[] = siteBlocks.map((block) => {
+  const original = catalog.find((e) => e.component === block.name);
+  const needed = block.props.filter((prop) => prop.required);
+  return {
+    id: `SITE-${block.name}`,
+    name: block.name,
+    level: 'site',
+    component: block.name,
+    classes: '',
+    description:
+      block.description ||
+      (original
+        ? `The site’s own version of ${original.id}, used instead of the package’s.`
+        : 'No description yet: start the file with a comment that says what the block is for.'),
+    usage: `<${[block.name, ...needed.map((prop) => `:${kebab(prop.name)}="…"`)].join(' ')} />`,
+    block,
+  };
+});
+const entries = [...catalog, ...siteEntries];
+// A block runs only when asked to: it may read data, move or cover the page.
+const shownBlocks = shallowReactive<Record<string, Component>>({});
+const showBlock = (block: SiteBlock) => {
+  shownBlocks[block.name] = defineAsyncComponent(block.load);
+};
 const levels: { id: Level; name: string; note: string }[] = [
   { id: 'atom', name: 'Atoms', note: 'Smallest parts: one job, no other components inside.' },
   {
@@ -1255,6 +1387,16 @@ const levels: { id: Level; name: string; note: string }[] = [
     id: 'organism',
     name: 'Organisms',
     note: 'Complete pieces of a page: grids, dialogs, viewers.',
+  },
+  {
+    id: 'extra',
+    name: 'Extras',
+    note: 'Optional touches for the whole site: one line in app.vue, then an attribute where it is wanted.',
+  },
+  {
+    id: 'site',
+    name: 'Site',
+    note: 'The site’s own blocks. New files in its components folder appear here by themselves.',
   },
 ];
 // Button system: sizes and every state, shown on a light surface and on a dark band.
@@ -1306,6 +1448,28 @@ const btnStates = [
     note: 'Spinner, aria-busy, not clickable.',
   },
 ] as const;
+const btnShapes = [
+  { shape: 'pill', label: 'Pill' },
+  { shape: 'rect', label: 'Rectangle' },
+] as const;
+const btnColours = catalog.flatMap((e) => (e.btn && e.btn !== 'link' ? [e.btn] : []));
+const tintedCss = `/* One button: <UiButton variant="tinted">. All buttons of a section: class="buttons-tinted" on it. */
+.btn.-tinted,
+.buttons-tinted {
+  --ui-button-background: color-mix(in srgb, var(--color-brand) 14%, var(--color-surface));
+  --ui-button-color: var(--color-ink);
+  --ui-button-hover-background: color-mix(in srgb, var(--color-brand) 26%, var(--color-surface));
+  --ui-button-hover-color: var(--color-ink);
+  --ui-button-radius: var(--radius-md);
+
+  /* primary buttons of the section */
+  --ui-button-primary-background: var(--ui-button-background);
+  --ui-button-primary-color: var(--ui-button-color);
+  --ui-button-primary-hover-background: var(--ui-button-hover-background);
+  --ui-button-primary-hover-color: var(--ui-button-hover-color);
+}
+`;
+useHead({ style: [{ key: 'ui-button-tinted', textContent: tintedCss }] });
 // What a state's copy button gives: the attribute for disabled/loading, the CSS selector for the rest.
 const stateCopy = (variant: string, st: (typeof btnStates)[number], dark = false) =>
   st.attrs
@@ -1315,14 +1479,20 @@ const btnTag = (variant: string, extra = '') =>
   `<UiButton${variant === 'default' ? '' : ` variant="${variant}"`}${extra}>Label</UiButton>`;
 
 const card = (e: Entry) =>
-  `${e.id} · ${e.name}\n${e.description}\nComponent: ${e.component}\nClasses: ${e.classes}\nUsage: ${e.usage}`;
+  [
+    `${e.id} · ${e.name}`,
+    e.description,
+    `Component: ${e.component}`,
+    e.block ? `File: ${e.block.file}` : `Classes: ${e.classes}`,
+    `Usage: ${e.usage}`,
+  ].join('\n');
 const catalogMarkdown = computed(
   () =>
     '| ID | Name | Level | Component | Classes | Description |\n|---|---|---|---|---|---|\n' +
-    catalog
+    entries
       .map(
         (e) =>
-          `| ${e.id} | ${e.name} | ${e.level} | ${e.component} | \`${e.classes}\` | ${e.description} |`,
+          `| ${e.id} | ${e.name} | ${e.level} | ${e.component} | ${e.classes && `\`${e.classes}\``} | ${e.description} |`,
       )
       .join('\n'),
 );
@@ -1333,13 +1503,83 @@ const quickRequested = ref(false);
 const quickInput = ref<HTMLInputElement | null>(null);
 const quickButton = ref<HTMLButtonElement | null>(null);
 const quickExpanded = computed(() => quickHover.value || quickFocus.value || quickRequested.value);
-const quickResults = computed(() => {
-  const q = quickQuery.value.trim().toLowerCase();
-  return q
-    ? catalog
-        .filter((entry) => `${entry.id} ${entry.name} ${entry.component}`.toLowerCase().includes(q))
-        .slice(0, 8)
-    : [];
+// One search for the whole page: pages, components, blocks and sections of the site, icons, tokens, tags and tools.
+type Hit = {
+  kind: string;
+  title: string;
+  keys: string;
+  text?: string;
+  tab: string;
+  hash: string;
+  open?: () => void;
+};
+const hits = computed<Hit[]>(() => [
+  ...tabs.value.map((x) => ({ kind: 'Page', title: x.name, keys: x.id, tab: x.id, hash: '' })),
+  ...siteSections.value.map((x) => ({
+    kind: 'Site',
+    title: x.name,
+    keys: x.id,
+    tab: 'components',
+    hash: `site-${x.id}`,
+  })),
+  ...entries.map((e) => ({
+    kind: e.block ? 'Site' : e.id,
+    title: e.block ? spaced(e.name) : e.name,
+    keys: `${e.id} ${e.component} ${spaced(e.component)} ${e.classes}`,
+    text: e.block ? `${e.description} ${e.block.file}` : e.description,
+    tab: 'components',
+    hash: e.id,
+  })),
+  ...baseToc.map((x) => ({
+    kind: 'Base',
+    title: x.name,
+    keys: '',
+    tab: 'foundations',
+    hash: x.id,
+  })),
+  ...icons.map((name) => ({
+    kind: 'Icon',
+    title: name,
+    keys: 'icon',
+    tab: 'components',
+    hash: `icon-${name}`,
+  })),
+  ...tokenNames.value.map((name) => ({
+    kind: 'Token',
+    title: name,
+    keys: 'token variable',
+    text: projectTokens.value.get(name) ?? uiTokens.get(name),
+    tab: 'foundations',
+    hash: 'theme-tokens',
+    open: () => (tokenQuery.value = name),
+  })),
+  ...tagIndex.value.map((x) => ({
+    kind: 'Tag',
+    title: `<${x.tag}>`,
+    keys: 'tag',
+    text: x.desc,
+    tab: 'foundations',
+    hash: 'el-index',
+    open: () => (tagQuery.value = x.tag),
+  })),
+  ...devTools.map((x) => ({
+    kind: 'Tool',
+    title: x.name,
+    keys: 'developer tool',
+    text: x.note,
+    tab: 'tools',
+    hash: `t-${x.id}`,
+  })),
+]);
+// "UiCardGrid" is also found by "card" and "grid"
+const spaced = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1 $2');
+const QUICK = 12;
+const quickFound = computed(() => searchEntries(hits.value, quickQuery.value));
+const quickResults = computed(() => quickFound.value.slice(0, QUICK));
+const quickStatus = computed(() => {
+  const count = quickFound.value.length;
+  if (!count) return 'Nothing found';
+  return count > QUICK ? `${QUICK} of ${count}, type more to narrow` : `${count} found`;
 });
 function hoverQuick(event: PointerEvent) {
   if (event.pointerType === 'mouse') quickHover.value = true;
@@ -1356,17 +1596,34 @@ function closeQuick() {
   quickQuery.value = '';
   quickButton.value?.focus();
 }
-async function jumpToComponent(id: string) {
+async function jumpTo(hit: Hit) {
   closeQuick();
-  await router.replace(tabLink('components', `#${id}`));
+  hit.open?.();
+  const hash = hit.hash && `#${hit.hash}`;
+  await router.replace(tabLink(hit.tab, hash));
   await nextTick();
-  await reveal(`#${id}`);
-  document.getElementById(id)?.scrollIntoView();
+  if (!hash) return window.scrollTo({ top: 0 });
+  await reveal(hash);
+  document.getElementById(hit.hash)?.scrollIntoView();
+}
+// Arrow keys go through the results; up from the first one is the field again.
+function moveInResults(event: KeyboardEvent) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const finder = event.currentTarget as HTMLElement;
+  if (!step || !quickResults.value.length) return;
+  event.preventDefault();
+  const stops = [quickInput.value!, ...finder.querySelectorAll<HTMLElement>('.results button')];
+  const next = stops.indexOf(document.activeElement as HTMLElement) + step;
+  stops[Math.max(0, Math.min(stops.length - 1, next))]?.focus();
 }
 const catalogQuery = ref('');
 const catalogRows = computed(() => {
   const q = catalogQuery.value.trim().toLowerCase();
-  return q ? catalog.filter((e) => Object.values(e).join(' ').toLowerCase().includes(q)) : catalog;
+  return q
+    ? entries.filter((e) =>
+        `${Object.values(e).join(' ')} ${e.block?.file ?? ''}`.toLowerCase().includes(q),
+      )
+    : entries;
 });
 
 // Fixed menu (top right): the same tabs and on-page links, reachable from anywhere on the page.
@@ -1473,28 +1730,28 @@ const gridColsLabel = computed({
   set: (v: string) => (gridCols.value = Number(v) || 0),
 });
 
+const baseToc = [
+  { id: 'colours', name: 'Colours' },
+  ...colourGroups.map((g) => ({ id: g.id, name: g.title })),
+  { id: 'type', name: 'Type' },
+  { id: 'space', name: 'Space, radius, shadow' },
+  { id: 'el-usage', name: 'Tags' },
+  ...elementGroups.map((g) => ({ id: g.id, name: g.title })),
+  { id: 'el-index', name: 'All tags' },
+  { id: 'theme-tokens', name: 'Theme tokens' },
+  { id: 'shared-controls', name: 'Shared controls' },
+];
 const toc = computed(() => {
-  if (tab.value === 'foundations')
-    return [
-      { id: 'colours', name: 'Colours' },
-      ...colourGroups.map((g) => ({ id: g.id, name: g.title })),
-      { id: 'type', name: 'Type' },
-      { id: 'space', name: 'Space, radius, shadow' },
-      { id: 'el-usage', name: 'Tags' },
-      ...elementGroups.map((g) => ({ id: g.id, name: g.title })),
-      { id: 'el-index', name: 'All tags' },
-      { id: 'theme-tokens', name: 'Theme tokens' },
-      { id: 'shared-controls', name: 'Shared controls' },
-    ];
+  if (tab.value === 'foundations') return baseToc;
   if (tab.value === 'components')
     return [
       ...levels
-        .filter((l) => ['all', l.id].includes(componentFilter.value))
+        .filter((l) => showsLevel(l.id) && entries.some((e) => e.level === l.id))
         .map((l) => ({ id: `lvl-${l.id}`, name: l.name })),
-      ...(componentFilter.value === 'site'
+      ...(showsLevel('site')
         ? siteSections.value.map((x) => ({ id: `site-${x.id}`, name: x.name }))
         : []),
-      { id: 'catalog', name: 'Base List' },
+      { id: 'catalog', name: 'Full list' },
     ];
   if (tab.value === 'tools')
     return [
@@ -1539,12 +1796,73 @@ function variantName(e: { id: string; component: string }, slots: Record<string,
   return first?.id === e.id && slots[e.component] ? e.component : '';
 }
 
+const showsLevel = (level: Level) => ['all', level].includes(componentFilter.value);
 const componentFilters = computed(() => [
   { id: 'all', name: 'All' },
-  ...levels.map((l) => ({ id: l.id, name: l.name })),
-  ...(siteSections.value.length ? [{ id: 'site', name: 'Site' }] : []),
+  ...levels
+    .filter((l) => l.id !== 'site' || siteEntries.length || siteSections.value.length)
+    .map((l) => ({ id: l.id, name: l.name })),
 ]);
 
+const samplePages = [
+  {
+    title: 'Restaurant',
+    text: 'Menu of the day',
+    keys: 'food bar',
+    hint: 'Menu and hours',
+    to: '#SEARCH-01',
+  },
+  {
+    title: 'Swimming pool',
+    text: 'Season and prices',
+    hint: 'June to September',
+    to: '#SEARCH-01',
+  },
+  {
+    title: 'Become a member',
+    text: 'Fees and benefits',
+    keys: 'join',
+    hint: 'Fees',
+    to: '#SEARCH-01',
+  },
+  { title: 'Castaño hall', text: 'Rooms to hire', hint: 'Up to 80 people', to: '#SEARCH-01' },
+];
+const sampleLanguages = [
+  { code: 'es', href: '#LANG-01' },
+  { code: 'en', href: '#LANG-01' },
+  { code: 'uk', href: '#LANG-01', note: 'Home page only' },
+  { code: 'fr', soon: true },
+  { code: 'de', soon: true },
+];
+const manyLanguages = 'es en uk fr de it pt nl pl ro cs sv'
+  .split(' ')
+  .map((code, i) => (i < 6 ? { code, href: '#LANG-01' } : { code, soon: true }));
+// the tips are one for the site: where it has them already, the card does not add others
+const ownTips = ref(false);
+const ownCursor = ref(false);
+onMounted(() => {
+  ownTips.value = !document.querySelector('.tip[popover]');
+  ownCursor.value = !document.querySelector('.cursor[popover]');
+});
+const sampleCursor =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="white" stroke="black" stroke-width="2"/><path d="M42 62a20 20 0 100-40 20 20 0 000 40zM57 57l16 16M34 42h16M42 34v16" fill="none" stroke="black" stroke-width="4" stroke-linecap="round"/></svg>',
+  );
+const cursorSamples = [
+  { name: 'Buy the photo', code: 'data-cursor="Buy"', attrs: { 'data-cursor': 'Buy' } },
+  {
+    name: 'Enlarge the photo',
+    code: 'data-cursor-image="/zoom.svg"',
+    attrs: { 'data-cursor-image': sampleCursor },
+  },
+];
+const sampleSections = [
+  { id: 'PAGENAV-01', label: 'This card' },
+  { id: 'lvl-organism', label: 'Organisms' },
+  { id: 'lvl-site', label: 'Site' },
+  { id: 'catalog', label: 'Full list' },
+];
 // Live demo state.
 const demo = reactive({
   agree: true,
@@ -2154,6 +2472,7 @@ const icons = [
               }
             "
             @keydown.esc.stop="closeQuick"
+            @keydown="moveInResults"
           >
             <button
               ref="quickButton"
@@ -2173,22 +2492,22 @@ const icons = [
               v-model="quickQuery"
               class="quick"
               type="search"
-              placeholder="Search components"
-              aria-label="Search components by name or ID"
+              placeholder="Search everything"
+              aria-label="Search components, site blocks, icons and tokens"
               :inert="!quickExpanded"
               @focus="quickFocus = true"
-              @keydown.enter.prevent="quickResults[0] && jumpToComponent(quickResults[0].id)"
+              @keydown.enter.prevent="quickResults[0] && jumpTo(quickResults[0])"
             />
             <div v-if="quickFocus && quickQuery.trim()" class="results">
+              <p class="found" role="status">{{ quickStatus }}</p>
               <button
-                v-for="entry in quickResults"
-                :key="entry.id"
+                v-for="hit in quickResults"
+                :key="`${hit.kind} ${hit.hash} ${hit.title}`"
                 type="button"
-                @click="jumpToComponent(entry.id)"
+                @click="jumpTo(hit)"
               >
-                <code>{{ entry.id }}</code> {{ entry.name }}
+                <code>{{ hit.kind }}</code> {{ hit.title }}
               </button>
-              <p v-if="!quickResults.length" role="status">No matching components</p>
             </div>
           </div>
         </div>
@@ -2251,7 +2570,7 @@ const icons = [
             openQuick();
           "
         >
-          Search components
+          Search
         </button>
         <button type="button" class="menu-item" @click="pick('tools')">Tools</button>
       </div>
@@ -3086,11 +3405,7 @@ const icons = [
         </button>
       </div>
       <section
-        v-for="l in levels.filter(
-          (x) =>
-            (componentFilter === 'all' || componentFilter === x.id) &&
-            catalog.some((e) => e.level === x.id),
-        )"
+        v-for="l in levels.filter((x) => showsLevel(x.id) && entries.some((e) => e.level === x.id))"
         :id="`lvl-${l.id}`"
         :key="l.id"
         class="sec"
@@ -3098,10 +3413,10 @@ const icons = [
         <h2 class="h">{{ l.name }}</h2>
         <p class="note">{{ l.note }}</p>
         <article
-          v-for="e in catalog.filter((x) => x.level === l.id)"
+          v-for="e in entries.filter((x) => x.level === l.id)"
           :id="e.id"
           :key="e.id"
-          :class="['spec', variantName(e, $slots) && '-site']"
+          :class="['spec', (e.block || variantName(e, $slots)) && '-site']"
         >
           <header class="plate">
             <div class="plate-top">
@@ -3125,7 +3440,7 @@ const icons = [
             </div>
             <p class="desc">{{ e.description }}</p>
             <div class="specs">
-              <p class="spec-line">
+              <p v-if="e.classes" class="spec-line">
                 <span class="spec-key">class</span>
                 <code>{{ e.classes }}</code>
                 <UiCopyButton :value="e.classes" :label="`classes of ${e.id}`" />
@@ -3135,13 +3450,55 @@ const icons = [
                 <code>{{ e.usage }}</code>
                 <UiCopyButton :value="e.usage" :label="`usage of ${e.id}`" />
               </p>
+              <p v-if="e.block" class="spec-line">
+                <span class="spec-key">file</span>
+                <code>{{ e.block.file }}</code>
+                <UiCopyButton :value="e.block.file" :label="`file of ${e.id}`" />
+              </p>
+              <p v-if="e.block?.props.length" class="spec-line">
+                <span class="spec-key">props</span>
+                <code>{{
+                  e.block.props.map((x) => (x.required ? x.name : `${x.name}?`)).join(', ')
+                }}</code>
+              </p>
             </div>
           </header>
 
           <div class="stage">
-            <template v-if="e.id === 'ICON-01'">
+            <template v-if="e.block">
+              <!-- The slot of a package component's name stands beside the original, see below -->
+              <p v-if="catalog.some((x) => x.component === e.component)" class="note">
+                Compare with the original:
+                <a
+                  :href="`?tab=components#${catalog.find((x) => x.component === e.component)!.id}`"
+                  >{{ catalog.find((x) => x.component === e.component)!.name }}</a
+                >
+              </p>
+              <SiteSlot v-else-if="$slots[e.component]" :name="e.component">
+                <slot :name="e.component" />
+              </SiteSlot>
+              <div v-else-if="shownBlocks[e.component]" class="site-block">
+                <SiteSlot :name="e.component">
+                  <component :is="shownBlocks[e.component]" />
+                </SiteSlot>
+              </div>
+              <p v-else-if="e.block.props.some((x) => x.required)" class="note">
+                It needs
+                {{
+                  e.block.props
+                    .filter((x) => x.required)
+                    .map((x) => x.name)
+                    .join(', ')
+                }}. To show it here, pass a sample in the slot <code>#{{ e.component }}</code> of
+                the site’s <code>/ui</code> page.
+              </p>
+              <UiButton v-else variant="outline" size="small" @click="showBlock(e.block)"
+                >Show {{ e.component }}</UiButton
+              >
+            </template>
+            <template v-else-if="e.id === 'ICON-01'">
               <ul class="icons">
-                <li v-for="n in icons" :key="n" class="icon">
+                <li v-for="n in icons" :id="`icon-${n}`" :key="n" class="icon">
                   <span class="icon-box"><UiIcon :name="n" /></span>
                   <span class="icon-name" :title="n"
                     ><code>{{ n }}</code></span
@@ -3187,6 +3544,36 @@ const icons = [
                     </figcaption>
                   </figure>
                 </div>
+                <template v-if="e.btn !== 'link'">
+                  <h4 class="label">Shapes</h4>
+                  <div class="cells -matrix">
+                    <figure
+                      v-for="x in btnShapes"
+                      :key="x.shape"
+                      class="cell"
+                      :data-html="`btn-${e.btn}-${x.shape}`"
+                    >
+                      <UiButton
+                        :variant="e.btn === 'default' ? undefined : e.btn"
+                        :shape="x.shape"
+                        >{{ x.label }}</UiButton
+                      >
+                      <figcaption class="row">
+                        <code>{{ rendered[`btn-${e.btn}-${x.shape}`]?.cls }}</code>
+                        <UiCopyButton
+                          :value="rendered[`btn-${e.btn}-${x.shape}`]?.html ?? ''"
+                          :label="`HTML of ${x.label} ${e.name}`"
+                          text="HTML"
+                        />
+                        <UiCopyButton
+                          :value="btnTag(e.btn, ` shape=&quot;${x.shape}&quot;`)"
+                          :label="`Vue of ${x.label} ${e.name}`"
+                          text="Vue"
+                        />
+                      </figcaption>
+                    </figure>
+                  </div>
+                </template>
                 <template v-if="e.id === 'BTN-01'">
                   <h4 class="label">Element and appearance</h4>
                   <div class="cells -matrix">
@@ -3303,6 +3690,180 @@ const icons = [
                     multiple
                   />
                 </template>
+              </div>
+            </template>
+            <template v-else-if="e.id === 'BTN-11'">
+              <div class="specimen">
+                <template v-for="dark in [false, true]" :key="String(dark)">
+                  <h4 class="label">{{ dark ? 'On dark' : 'On light' }}</h4>
+                  <div class="shapes" :class="{ dark }">
+                    <template v-for="x in btnShapes" :key="x.shape">
+                      <div class="cells" :data-shape="x.shape">
+                        <UiButton
+                          v-for="v in btnColours"
+                          :key="v"
+                          :variant="v === 'default' ? undefined : v"
+                          :shape="x.shape"
+                          :on-dark="dark"
+                          >{{ v }}</UiButton
+                        >
+                      </div>
+                    </template>
+                  </div>
+                </template>
+                <h4 class="label">One shape for the whole site</h4>
+                <p class="row">
+                  <code>:root { --ui-button-radius: var(--radius-md); }</code>
+                  <UiCopyButton
+                    value=":root { --ui-button-radius: var(--radius-md); }"
+                    label="shape of all buttons"
+                  />
+                </p>
+              </div>
+            </template>
+            <template v-else-if="e.id === 'BTN-12'">
+              <div class="specimen">
+                <h4 class="label">One button</h4>
+                <div class="cells">
+                  <UiButton variant="tinted">Book a visit</UiButton>
+                  <UiButton variant="tinted" shape="pill">As a pill</UiButton>
+                  <UiButton variant="tinted" size="small">Small</UiButton>
+                  <UiButton variant="tinted" loading>Loading</UiButton>
+                </div>
+                <h4 class="label">All buttons of a section <code>class="buttons-tinted"</code></h4>
+                <div class="cells buttons-tinted">
+                  <UiButton>Default</UiButton>
+                  <UiButton variant="primary">Primary</UiButton>
+                  <UiButton variant="outline">Outline keeps its look</UiButton>
+                </div>
+                <h4 class="label">
+                  CSS of the site
+                  <UiCopyButton :value="tintedCss" label="CSS of the sample variant" text="Copy" />
+                </h4>
+                <pre class="sample -code"><code>{{ tintedCss }}</code></pre>
+              </div>
+            </template>
+            <template v-else-if="e.id === 'SEARCH-01'">
+              <div class="specimen -tall">
+                <h4 class="label">
+                  Field <span class="hint">· try “castano”, “pools” or “food”</span>
+                </h4>
+                <UiSearch :entries="samplePages" label="Search the club" />
+                <h4 class="label">In a header <code>collapsed</code></h4>
+                <div class="sample-header">
+                  <b>Club</b><span>About</span><span>Prices</span>
+                  <UiSearch collapsed :entries="samplePages" label="Search the club" />
+                </div>
+              </div>
+            </template>
+            <template v-else-if="e.id === 'LANG-01'">
+              <div class="specimen -tall">
+                <h4 class="label">Short <code>view="short"</code>, in place <code>inline</code></h4>
+                <div class="cells">
+                  <UiLangPicker :languages="sampleLanguages" current="es" />
+                  <UiLangPicker :languages="sampleLanguages" current="es" inline />
+                </div>
+                <h4 class="label">
+                  Full <code>view="full"</code>, with flags <code>:flag="flag"</code>, many
+                  languages
+                </h4>
+                <div class="cells">
+                  <UiLangPicker :languages="sampleLanguages" current="es" view="full" />
+                  <UiLangPicker
+                    :languages="sampleLanguages"
+                    current="uk"
+                    view="full"
+                    :flag="flag"
+                    full-name
+                  />
+                  <UiLangPicker
+                    :languages="manyLanguages"
+                    current="en"
+                    view="full"
+                    :flag="flag"
+                    full-name
+                  />
+                </div>
+                <h4 class="label">Full in place, for a menu on a phone <code>inline</code></h4>
+                <div class="narrow">
+                  <UiLangPicker
+                    :languages="sampleLanguages"
+                    current="es"
+                    view="full"
+                    inline
+                    :flag="flag"
+                  />
+                </div>
+              </div>
+            </template>
+            <template v-else-if="e.id === 'TIP-01'">
+              <div class="specimen">
+                <h4 class="label">Icon buttons <code>aria-label</code></h4>
+                <div class="cells">
+                  <UiButton square variant="outline" aria-label="Copy the address"
+                    ><UiIcon name="copy"
+                  /></UiButton>
+                  <UiButton square variant="outline" aria-label="Search the site"
+                    ><UiIcon name="search"
+                  /></UiButton>
+                </div>
+                <h4 class="label">A text of its own <code>data-tip</code></h4>
+                <div class="cells">
+                  <UiButton
+                    variant="secondary"
+                    data-tip="Free until 24 hours before the visit, then half of the price"
+                    >Cancel a visit</UiButton
+                  >
+                  <UiCopyButton
+                    value='<button type="button" data-tip="…">…</button>'
+                    label="data-tip"
+                  />
+                </div>
+              </div>
+              <UiTips v-if="ownTips" />
+            </template>
+            <template v-else-if="e.id === 'CURSOR-01'">
+              <div class="specimen">
+                <h4 class="label">Point at a picture with a mouse</h4>
+                <div class="cells">
+                  <figure v-for="x in cursorSamples" :key="x.code">
+                    <a class="thumb" href="#CURSOR-01" :aria-label="x.name" v-bind="x.attrs"
+                      ><UiImg :src="photo" alt="" :width="240" :height="160"
+                    /></a>
+                    <figcaption>
+                      <code>{{ x.code }}</code>
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+              <UiCursor v-if="ownCursor" />
+            </template>
+            <template v-else-if="e.id === 'PAGENAV-01'">
+              <!-- in the card it stands still; on a page it sticks -->
+              <UiPageNav :items="sampleSections" style="position: static; width: 100%" />
+            </template>
+            <template v-else-if="e.id === 'SLIDER-01'">
+              <div class="specimen">
+                <h4 class="label">Several in a row <code>per-view="3"</code></h4>
+                <UiSlider v-slot="{ item }" :items="[1, 2, 3, 4, 5]" label="Offers">
+                  <div class="slide-sample">Offer {{ item }}</div>
+                </UiSlider>
+                <h4 class="label">
+                  One at a time, by itself <code>per-view="1" seconds="5"</code>
+                </h4>
+                <UiSlider
+                  v-slot="{ item }"
+                  :items="road"
+                  label="How we work"
+                  :per-view="1"
+                  :seconds="5"
+                >
+                  <div class="slide-sample">
+                    <p>
+                      <b>{{ item.title }}</b><br />{{ item.text }}
+                    </p>
+                  </div>
+                </UiSlider>
               </div>
             </template>
             <template v-else-if="e.id === 'BTN-06'">
@@ -3738,7 +4299,7 @@ const icons = [
 
       <!-- The site's own sections, after the package components -->
       <section
-        v-for="x in componentFilter === 'site' ? siteSections : []"
+        v-for="x in showsLevel('site') ? siteSections : []"
         :id="`site-${x.id}`"
         :key="x.id"
         class="sec"
@@ -3751,10 +4312,10 @@ const icons = [
 
       <!-- Catalog -->
       <section id="catalog" class="sec">
-        <h2 class="h">Base List</h2>
+        <h2 class="h">Full list</h2>
         <p class="note">
-          One row per pattern ID. Copy a single cell, a whole row, or the full table as Markdown for
-          a task or a pull request.
+          One row per pattern ID, the site’s own blocks at the end. Copy a single cell, a whole row,
+          or the full table as Markdown for a task or a pull request.
         </p>
         <div class="row toolbar">
           <label class="search">
@@ -3797,7 +4358,7 @@ const icons = [
                   <code>{{ e.component }}</code>
                 </td>
                 <td>
-                  <span class="row"
+                  <span v-if="e.classes" class="row"
                     ><code>{{ e.classes }}</code
                     ><UiCopyButton :value="e.classes" :label="`classes of ${e.id}`"
                   /></span>
@@ -3812,6 +4373,21 @@ const icons = [
         </div>
       </section>
     </div>
+
+    <!-- Pages of the site: sections with `tab: true` -->
+    <template v-for="x in siteTabs" :key="x.id">
+      <div
+        v-if="visitedTabs.has(x.id)"
+        v-show="tab === x.id"
+        :id="`panel-${x.id}`"
+        role="tabpanel"
+        :aria-labelledby="`tab-${x.id}`"
+      >
+        <SiteSlot :name="x.id">
+          <slot :name="x.id" />
+        </SiteSlot>
+      </div>
+    </template>
 
     <!-- Dev tools -->
     <div
@@ -3948,6 +4524,48 @@ const icons = [
   border: 1px dashed var(--color-line-strong);
   border-radius: var(--radius-md, 0.5rem);
   background: var(--color-surface);
+}
+.bb .results .found {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-ink-500);
+  font-size: var(--text-sm);
+}
+.bb .shapes {
+  display: grid;
+  gap: var(--space-4);
+}
+.bb .specimen > .sample.-code {
+  max-width: none;
+}
+.bb .specimen.-tall {
+  align-content: start;
+  min-height: 26rem; /* room for what opens below */
+}
+.bb .sample-header {
+  position: relative; /* the row the search field covers */
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 4rem;
+  border-block: 1px solid var(--color-line);
+  & > .site-search {
+    margin-inline-start: auto;
+  }
+}
+.bb .slide-sample {
+  display: grid;
+  min-height: 9rem;
+  place-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  text-align: center;
+}
+.bb .site-block {
+  contain: layout; /* a fixed or sticky part of the block stays inside its card */
+  width: 100%;
+  overflow: auto;
 }
 .bb .spec.-site {
   border-color: var(--color-brand);

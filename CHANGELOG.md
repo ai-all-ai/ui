@@ -4,6 +4,36 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
+### Added
+
+- `UiSearch` (`SEARCH-01`): search over the site's own list, also as a magnifier that opens over the header row. Accents, plurals and one mistyped letter are forgiven. `searchEntries` from `@ai.all/ui/search` does the same for a list of your own.
+- `UiLangPicker` (`LANG-01`): a short and a full language menu in one, with links to this page in the other languages. The full one shows codes, notes and the languages that come later, and small flags from `@ai.all/ui/flags` if you pass them. It opens without JavaScript.
+- `UiSlider` (`SLIDER-01`): a strip of slides with the next one visible at the edge, and optional turning with a pause button.
+- `UiTips` (`TIP-01`): tips on hover and keyboard focus, one component for the whole site. An icon button shows its `aria-label`; `data-tip` shows a text of its own.
+- `UiCursor` (`CURSOR-01`): over a picture or a card the pointer becomes a label, a picture or any look of the site. For a mouse only.
+- `UiPageNav` (`PAGENAV-01`): the sections of a long page on a sticky line, found by themselves, with a button back to the top.
+- `UiButton`: `shape="pill"` and `shape="rect"` for every variant, and `--ui-button-radius` for all buttons. `variant` takes a name of the site's own, which its CSS colours.
+- Brandbook: the site's own components stand in the catalogue beside the package's, with their description, props and a preview. A section with `tab: true` gets its own tab. Optional touches for a whole site have a group of their own, **Extras**.
+
+### Changed
+
+- Brandbook: one search in the header for components, site blocks, icons, tokens and tags. The Base List is now the Full list and includes the site's blocks, and site sections also show under **All**.
+
+### Fixed
+
+- Developer grid (`Alt` + `G`): the columns also match the content on pages whose sections have side padding only.
+
+### Compatibility
+
+- A site that already passes a `variant` name the package does not know, on a dark band: the button no longer takes the light default colours there. Set the colours in the site's `.btn.-name` rule.
+- A site component named `UiSearch`, `UiLangPicker`, `UiSlider`, `UiPageNav`, `UiTips` or `UiCursor` keeps replacing the package's.
+
+### Documentation
+
+- `docs/SITE-SETUP.md`, "Choose what you need": every optional part, when to take it and how to leave it out.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added
