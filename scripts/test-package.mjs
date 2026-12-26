@@ -239,6 +239,14 @@ async function linksOpenTheirTarget(page, origin) {
 const nuxtCli = join('node_modules', 'nuxt', 'bin', 'nuxt.mjs');
 const vue = { vue: version('vue') };
 const nuxt = { ...vue, nuxt: version('nuxt') };
+// a site component and a rule in main.css with the same weight as the package's `.btn.-big`
+const siteButton = `<template><UiButton class="link-button -glass" size="big">Site</UiButton></template>
+<style>
+.btn.link-button.-glass { padding: 7px; }
+</style>
+`;
+const orderPage =
+  '<template><main><SiteButton /><UiButton class="main-button -glass" size="big">Main</UiButton></main></template>\n';
 const config =
   "export default defineNuxtConfig({ compatibilityDate: '2026-11-26', devtools: { enabled: false } });\n";
 const stock =
@@ -457,11 +465,49 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
   put(
     app,
     'app/pages/probe.vue',
-    '<template><main><UiButton>Package button</UiButton><UiBreadcrumb /></main></template>\n',
+    // `useTurns` without an import: the module registers it
+    '<script setup>const turns = typeof useTurns;</script>\n<template><main :data-turns="turns"><UiButton>Package button</UiButton><UiBreadcrumb /></main></template>\n',
+  );
+  put(app, 'app/components/SiteButton.vue', siteButton);
+  put(app, 'app/pages/order.vue', orderPage);
+  put(app, 'app/assets/css/extra.css', '.btn.main-button.-glass { padding: 7px; }\n');
+  const mainCss = read(app, main);
+  put(app, main, mainCss + "@import './extra.css';\n");
+  run(app, [process.execPath, nuxtCli, 'build'], { NUXT_TELEMETRY_DISABLED: '1' });
+  const bundled = await serve(app, ['.output/server/index.mjs'], '/order');
+  await inspect(
+    bundled.origin,
+    'Site classes win over ui styles in a new project',
+    async (page) => {
+      const paddings = () =>
+        page
+          .locator('.btn.-glass')
+          .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).paddingLeft));
+      await page.goto(bundled.origin + '/order');
+      assert.deepEqual(await paddings(), ['7px', '7px']);
+      await page.goto(bundled.origin + '/probe');
+      await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+      await page.evaluate(() =>
+        document
+          .querySelector('#__nuxt')
+          .__vue_app__.config.globalProperties.$router.push('/order'),
+      );
+      await page.locator('.btn.-glass').first().waitFor();
+      assert.deepEqual(await paddings(), ['7px', '7px']);
+    },
+  );
+  bundled.stop();
+  put(app, main, mainCss);
+  // styles per component, set in nuxt.config.ts over the module file of a new project
+  put(
+    app,
+    'nuxt.config.ts',
+    config.replace('defineNuxtConfig({', 'defineNuxtConfig({ aiallUi: { css: true },'),
   );
   run(app, [process.execPath, nuxtCli, 'build'], { NUXT_TELEMETRY_DISABLED: '1' });
+  assert.ok(globSync('.output/public/_nuxt/UiButton*.css', { cwd: app }).length);
   const lean = await serve(app, ['.output/server/index.mjs'], '/probe');
-  await html(lean.origin, '/probe', /Package button/);
+  await html(lean.origin, '/probe', /data-turns="function"[\s\S]*Package button/);
   assert.doesNotMatch(await html(lean.origin, '/', /Welcome/), /href="\/ui"/);
   assert.equal((await fetch(lean.origin + '/ui')).status, 404);
   for (const file of globSync('.output/**/*.{mjs,js,css}', { cwd: app })) {
@@ -559,8 +605,92 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
     await audit.getByRole('button', { name: 'Re-check' }).click();
     assert.doesNotMatch(await audit.innerText(), /Page has 2 h1/);
   });
+  await inspect(overlays.origin, 'Developer grid and rhythm', async (page) => {
+    const block = (style) =>
+      `<section style="background:#eee"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="" style="width:100%;height:40px"><div class="wrap" style="${style}"><p style="max-width:500px;margin-inline:auto">Prose</p><p style="max-width:500px;margin-inline:auto">Prose</p><div style="display:grid;grid-template-columns:var(--cols-4) minmax(0,1fr);column-gap:var(--grid-gutter)"><i>a</i><i class="second">b</i></div></div></section>`;
+    const layouts = {
+      'max-width and padding': 'max-width:1232px;margin-inline:auto;padding-inline:32px',
+      'width: min()': 'width:min(100% - 40px,73rem);margin-inline:auto',
+      'padding only': 'padding-inline:max(24px,(100% - 73rem) / 2)',
+    };
+    await page.goto(overlays.origin + '/probe');
+    await page.waitForFunction(() => Boolean(document.querySelector('#__nuxt')?.__vue_app__));
+    const fill = (html) =>
+      page.evaluate((html) => (document.querySelector('main').innerHTML = html), html);
+    // full-width backgrounds and photos, no data-dev-grid: the grid still stands on the content container
+    await fill(block(layouts['padding only']).repeat(3));
+    await page.keyboard.press('Alt+g');
+    for (const [name, style] of Object.entries(layouts)) {
+      await fill(block(style).repeat(3));
+      for (const width of [390, 820, 1440, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(100);
+        const off = await page.evaluate(() => {
+          const wrap = document.querySelector('.wrap');
+          const css = getComputedStyle(wrap);
+          const rect = wrap.getBoundingClientRect();
+          const left = rect.left + parseFloat(css.paddingLeft);
+          const right = rect.right - parseFloat(css.paddingRight);
+          const lines = document.querySelector('.dev-grid .lines').getBoundingClientRect();
+          const second = document.querySelector('.second').getBoundingClientRect().left;
+          const columns = [...document.querySelectorAll('.dev-grid .lines i')];
+          return Math.max(
+            Math.abs(lines.left - left),
+            Math.abs(lines.right - right),
+            // the part after --cols-4 starts on column 5
+            Math.abs(columns[4].getBoundingClientRect().left - second),
+          );
+        });
+        assert.ok(off < 0.5, `${name} at ${width}px: the grid is ${off}px off the container`);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const grid = page.locator('.dev-grid > .btn');
+    assert.equal((await grid.innerText()).trim(), 'Grid 12');
+    await fill('<p>No container</p>');
+    await grid.filter({ hasText: 'no container' }).waitFor();
+    await fill('<div data-dev-grid style="width:700px;height:500px">Named</div>');
+    await grid.filter({ hasNotText: 'no container' }).waitFor();
+    assert.equal(await page.locator('.dev-grid .lines').evaluate((node) => node.offsetWidth), 700);
+    // the rhythm lines scroll with the page they measure
+    await fill('<div style="height:3000px"></div>');
+    await page.keyboard.press('Alt+r');
+    const gap = () =>
+      page.evaluate(
+        () =>
+          document.querySelector('.dev-grid .rhythm').getBoundingClientRect().top -
+          document.querySelector('main').getBoundingClientRect().top,
+      );
+    await page.waitForTimeout(100);
+    assert.ok(Math.abs(await gap()) < 0.5);
+    await page.evaluate(() => scrollTo(0, 333));
+    assert.ok(Math.abs(await gap()) < 0.5);
+  });
+  await inspect(overlays.origin, 'One radius for the site', async (page) => {
+    for (const [value, expected] of [
+      ['0', '0px'],
+      ['1px', '1px'],
+    ]) {
+      await page.goto(overlays.origin + '/ui?tab=components');
+      await page.locator('#CHIPS-01').waitFor();
+      await page.addStyleTag({ content: `:root { --radius-base: ${value} }` });
+      const other = await page.evaluate((expected) => {
+        const round = '.switch *, .spinner, input[type="radio"]'; // round by meaning
+        const wrong = [...document.querySelectorAll('#t-components *, .bb .spec *')].filter(
+          (el) => {
+            const css = getComputedStyle(el).borderRadius;
+            return css !== '0px' && css !== expected && !el.matches(round);
+          },
+        );
+        return wrong.map((el) => `${el.tagName}.${el.className}`);
+      }, expected);
+      assert.deepEqual(other, [], `--radius-base: ${value}`);
+      const thumb = page.locator('.switch .thumb').first();
+      assert.equal(await thumb.evaluate((el) => getComputedStyle(el).borderRadius), '9999px');
+    }
+  });
   overlays.stop();
-  console.log('PASS production overlay modes, shortcuts and persistence');
+  console.log('PASS production overlay modes, shortcuts, persistence, content grid and radius');
 
   const previous = process.env.UI_TEST_PREVIOUS || '0.2.0-beta.0';
   const integrated = fixture('ecosystem', { ...nuxt, ...ecosystem, '@ai.all/ui': previous });
@@ -622,7 +752,7 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
   const components = archive.files.filter(({ path }) =>
     /^dist\/components\/Ui\w+\.mjs$/.test(path),
   );
-  assert.equal(components.length, 26);
+  assert.equal(components.length, 27);
   put(
     vite,
     'ssr.mjs',
@@ -647,8 +777,11 @@ import UiCounter from '@ai.all/ui/styled/UiCounter';
 import UiField from '@ai.all/ui/styled/UiField';
 import UiPriceBox from '@ai.all/ui/styled/UiPriceBox';
 import UiSelect from '@ai.all/ui/styled/UiSelect';
+import UiMedia from '@ai.all/ui/styled/UiMedia';
+import UiSliderNav from '@ai.all/ui/styled/UiSliderNav';
 import UiSwitch from '@ai.all/ui/styled/UiSwitch';
 import UiTabs from '@ai.all/ui/styled/UiTabs';
+import { useTurns } from '@ai.all/ui/turns';
 import LegacyIcon from '@ai.all/ui/components/ui/UiIcon.vue';
 const Lightbox = defineAsyncComponent(() => import('@ai.all/ui/styled/UiLightbox'));
 const open = ref(false);
@@ -660,6 +793,9 @@ const count = ref(0.2);
 const settings = ref(false);
 const choice = ref(null);
 const purposes = [{ id: 'analytics', label: 'Analytics' }, { id: 'marketing', label: 'Marketing' }];
+const show = ref(null);
+const slide = ref(0);
+const { playing } = useTurns(slide, () => 3, show, { seconds: 1 });
 const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
 </script>
 <template>
@@ -678,6 +814,9 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
     <UiSwitch :model-value="true" label="News" name="news" value="yes" />
   </form>
   <LegacyIcon name="check" />
+  <UiPriceBox selected locale="en" base-label="Base" :base="1" extras-label="Extras" :extras="0" total-label="Plan" :total="1" />
+  <UiMedia alt="Photo" ratio="4 / 1" caption="A caption that stays whole" style="width: 120px" />
+  <section ref="show" class="show"><b>{{ slide }}</b><UiSliderNav v-model="slide" v-model:playing="playing" :count="3" /></section>
   <div v-if="consentPage">
     <UiConsent v-model:open="settings" title="Cookies" :version="version" :categories="purposes" @consent="choice = $event">
       <a href="/cookies">Cookie policy</a>
@@ -777,7 +916,7 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
     await amount.blur();
     assert.equal(await amount.inputValue(), '0.3');
     assert.match(
-      await page.locator('.pbox').textContent(),
+      await page.locator('.pbox').first().textContent(),
       /€12\.50[\s\S]*\+€2(?!\.)[\s\S]*€14\.50/,
     );
     const busy = page.getByRole('link', { name: 'Next page' });
@@ -796,6 +935,42 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
       ['plan', 'a'],
       ['news', 'yes'],
     ]);
+  });
+  await inspect(vitePreview.origin, 'Slider that turns by itself', async (page) => {
+    await page.goto(vitePreview.origin);
+    const show = page.locator('.show');
+    const slide = () => show.locator('b').textContent();
+    const moves = async () => {
+      const before = await slide();
+      await page.waitForTimeout(1400);
+      return (await slide()) !== before;
+    };
+    assert.equal(await moves(), true);
+    await show.hover();
+    assert.equal(await moves(), false, 'it waits under the pointer');
+    await show.getByRole('button', { name: 'Pause' }).click();
+    // Play works although the pointer and the focus are still on the button
+    await show.getByRole('button', { name: 'Play' }).click();
+    assert.equal(await moves(), true);
+    await show.getByRole('button', { name: 'Next' }).click();
+    await show.getByRole('button', { name: 'Play' }).waitFor();
+    await page.mouse.move(0, 0);
+    assert.equal(await moves(), false, 'a choice by hand stops it');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await show.getByRole('button', { name: 'Play' }).waitFor();
+    assert.equal(await moves(), false, 'reduced motion: no start');
+
+    // the mark lies half outside the chosen box, and a caption is outside the cropped frame
+    const mark = await page.locator('.edge-mark').evaluate((node) => {
+      const box = node.parentElement.getBoundingClientRect();
+      const { top, height } = node.getBoundingClientRect();
+      return Math.abs(top + height / 2 - box.top);
+    });
+    assert.ok(mark <= 1.5, `edge mark is ${mark}px off the border`);
+    const figure = page.locator('figure.media');
+    assert.equal(await figure.evaluate((node) => getComputedStyle(node).overflow), 'visible');
+    assert.ok((await figure.locator('figcaption').boundingBox()).height > 30);
   });
   await inspect(vitePreview.origin, 'UiConsent', async (page) => {
     const bar = page.getByRole('region', { name: 'Cookies' });
@@ -898,7 +1073,7 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
   });
   vitePreview.stop();
   console.log(
-    'PASS Vue/Vite ESM, modular CSS, SSR, types, legacy SFC, lazy Lightbox and UiConsent',
+    'PASS Vue/Vite ESM, modular CSS, SSR, types, legacy SFC, lazy Lightbox, UiConsent and useTurns',
   );
 } finally {
   for (const stop of servers) stop();

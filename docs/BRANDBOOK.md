@@ -29,10 +29,10 @@ the project so updating the package also updates the built-in tabs.
 
 ## Developer tools
 
-Put `<UiDevTools />` once in `app.vue` or the default layout: the tools then work on every page of the site. The **Tools** tab of the Brandbook has a switch for each, and its top bar has the grid and the detail level.
+Put `<UiDevTools />` once in `app.vue` or the default layout: the tools then work on every page of the site. The **Tools** tab of the Brandbook has a switch for each, and the Settings panel of the page has the grid and the detail level.
 
-- **Layout grid** (`Alt` + `G`, or the red Grid button): 12 / 16 / 24 columns inside `--content-width`, `--grid-gutter` between them, a dashed line one base step outside (`--grid-edge`).
-- **Baseline rhythm** (`Alt` + `R`): horizontal lines every `--rhythm-step` to check vertical spacing.
+- **Layout grid** (`Alt` + `G`, or the red Grid button): 12 / 16 / 24 columns inside the page's content container, `--grid-gutter` between them, a dashed line one base step outside (`--grid-edge`). The tool finds the container itself: the centred block, narrower than the window, that most sections share. Full-width backgrounds and photos do not count. If the button says **no container**, or the page has several, put `data-dev-grid` on the right one; its content box, without padding, is the grid.
+- **Baseline rhythm** (`Alt` + `R`): horizontal lines every `--rhythm-step`, from the top of `<main>`. They scroll with the page, so text and gaps can be checked against them.
 - **Outlines** (`Alt` + `O`): a thin outline on every element.
 - **Viewport size** (`Alt` + `S`): width × height and the breakpoint in a corner badge.
 - **Visual check** (`Alt` + `A`): marks in red, with the reason on hover, what the visible page misses: image alt and size, names of links and buttons, field labels, heading order, one h1, duplicate ids, title and description length, canonical (unless noindex), `lang`. Click an item in the list to scroll to it. It is a quick check while building; CI audits stay the source of truth.

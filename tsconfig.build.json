@@ -14,5 +14,5 @@
       "@ai.all/ui/dev-tools": ["./runtime/dev-tools.ts"]
     }
   },
-  "include": ["components/ui/*.vue", "runtime/dev-tools.ts"]
+  "include": ["components/ui/*.vue", "runtime/*.ts"]
 }

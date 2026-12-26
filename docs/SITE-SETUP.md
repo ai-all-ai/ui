@@ -20,8 +20,8 @@ export default defineNuxtConfig({
   modules: ['@ai.all/ui/nuxt'],
   aiallUi: {
     brandbook: 'dev', // the /ui page: 'dev' (default), true or false
-    devTools: 'dev', // layout grid, rhythm, outlines, visual check: 'dev' (default), 'always', true or false
-    css: true, // the foundation and component styles (default true)
+    devTools: 'dev', // layout grid, rhythm, outlines, visual check: 'dev' (default), true or false
+    css: true, // the foundation and component styles: true (default), 'bundle' or false
     gallery: true, // dev-only source gallery at /ui/ds: true (default) or false; or { folder: 'ds', git: 'ignore' }
   },
 });
@@ -34,9 +34,22 @@ What the module does:
 - Adds the `/ui` [Brandbook](BRANDBOOK.md) and the developer tools in development only. A `/ui` page of the site's own is kept. For a staging or internal site, set `brandbook: true` and `devTools: true`.
 - Adds the [source gallery](GALLERY.md) on the development server only.
 
-`npx ui init` does the same through `modules/aiall-ui.mjs`, without editing `nuxt.config.ts`. Use one of the two entries, not both. With a custom source or modules directory, use the `modules` entry.
+`npx ui init` does the same through `modules/aiall-ui.mjs`, without editing `nuxt.config.ts`, and in a new project sets `css: 'bundle'`. Use one of the two entries, not both. With a custom source or modules directory, use the `modules` entry.
 
-Values of `css`: `true` attaches the styles to the components a page uses; `'bundle'` loads one minified sheet; `false` leaves out the foundation and keeps the component styles. Remove older manual imports of the package's `tokens/*.css` when the module loads the foundation.
+Values of `css`: `true` attaches the styles to the components a page uses; `'bundle'` loads one minified sheet; `false` leaves out the foundation and keeps the component styles.
+
+**Which one to choose.** `'bundle'` for a site that adds its own classes to ui components. The package styles then always load before the site's, so a site rule of the same weight wins on every page and on every load:
+
+```css
+/* the same weight as the package's .btn.-big */
+.btn.link-button.-glass {
+  padding: 0;
+}
+```
+
+With `true` the styles of a component come in a file of their own. A rule in `main.css` then loses to it, and a rule in a site component can win or lose depending on the page, so a button may shift while the page loads. `'bundle'` puts the whole kit on every page, about 9 KB gzipped, in one cached file.
+
+An existing site keeps `true` until it sets `aiallUi: { css: 'bundle' }` itself. Compare its pages before and after: rules that used to lose start to work. Remove older manual imports of the package's `tokens/*.css` when the module loads the foundation.
 
 A component in `app/components/ui/` replaces the package component of the same name. Start one with `npx ui add UiButton`. Inside another package component, such as the buttons of `UiConsent`, the package version stays.
 
@@ -51,7 +64,7 @@ The ESM exports compile templates ahead of time and leave Vue external. Choose o
 | Manual / Node SSR | `import UiButton from '@ai.all/ui/components/UiButton'` | Serve `styles/foundation.css` and individual `styles/UiButton.css` through the app's CSS pipeline |
 | Legacy Vue SFC | `import UiButton from '@ai.all/ui/components/ui/UiButton.vue'` | Import the foundation once |
 
-`styles.css` is the whole kit (about 9 KB gzipped). Start with it, measure, and split only if the page uses few components. In manual mode `UiConsent` also needs `UiButton.css` and `UiSwitch.css`.
+`styles.css` is the whole kit (about 9 KB gzipped). Start with it, measure, and split only if the page uses few components. In manual mode `UiConsent` also needs `UiButton.css` and `UiSwitch.css`, and `UiPriceBox` needs `UiEdgeMark.css`.
 
 The JS-only exports run in Node with `vue/server-renderer`. The `styled` paths import CSS and need a bundler; a Vite SSR site that uses them sets `ssr.noExternal: ['@ai.all/ui']`.
 
@@ -64,7 +77,7 @@ Tokens are CSS variables. The package ships the defaults in `tokens/theme-base.c
 :root {
   --color-brand: #0b5cad;
   --color-brand-hover: #094a8a;
-  --radius-md: 12px;
+  --radius-base: 6px;
   --content-width: 72rem;
 }
 ```
@@ -72,6 +85,8 @@ Tokens are CSS variables. The package ships the defaults in `tokens/theme-base.c
 Rules that keep the theme clean:
 
 - Change a value in one place: colours, radii, spacing and widths are variables, never copied into components.
+- `--radius-base` sets every corner. From 0 to 2px all corners get exactly that value, buttons, chips and round controls included: `0px` is a square site. Above 2px the corners scale (small 1×, medium 2×, large 4×) and pills and circles are fully round. Only the switch and the loading spinner stay round; they read `--radius-round`. A single step, such as `--radius-lg`, can still be set on its own.
+- `--cols-2` to `--cols-8` are the width of that many of the 12 content columns, with the gutters between them. Use them for the parts of a block, so that every part starts on a column: `grid-template-columns: var(--cols-4) minmax(0, 1fr); column-gap: var(--grid-gutter)`. They count from the width of the block they are used in, so that block fills the content container.
 - Use the component hooks (`--ui-button-*`, and similar hooks as they are added) only for one-off changes.
 - Keep the page width in `--content-width`; the Brandbook and the gallery read the same value.
 - Keep project tokens in `app/assets/css/theme.css` and import it from `main.css`. Older `theme-base.css` and `base.css` project files can stay in the CSS entry during a migration.
@@ -157,6 +172,33 @@ After an update from 0.4.0-beta, check your own CSS that targets `.cards` or `.t
 ## AI.ALL and DS7
 
 UI has no runtime dependency on either. If `.ai/aiall.json` exists with a `packs` array, `npx ui init` registers the optional UI pack; then run `npx aiall sync` and `npx aiall check`. The Nuxt initializer of DS7 uses UI for its components, styles and Brandbook.
+
+## A slider that turns by itself
+
+`useTurns` is the clock and `UiSliderNav` shows the controls. Anything that moves by itself for more than five seconds needs a pause button (WCAG 2.2.2), so use both.
+
+```vue
+<script setup lang="ts">
+const slides = ['One', 'Two', 'Three'];
+const now = ref(0);
+const show = ref<HTMLElement | null>(null);
+const { playing } = useTurns(now, () => slides.length, show, { seconds: 6 });
+</script>
+
+<template>
+  <section ref="show" aria-label="Offers">
+    <p>{{ slides[now] }}</p>
+    <UiSliderNav v-model="now" v-model:playing="playing" :count="slides.length" />
+  </section>
+</template>
+```
+
+- It waits while the pointer or the focus is inside the block and while the browser tab is hidden; then the slide gets its full time again.
+- A slide picked by hand stops it: a dot, an arrow, a swipe or any other change of `now`. **Play** starts it again.
+- With `prefers-reduced-motion` it does not start by itself.
+- A sideways swipe turns the slide. Pass `swipe: false` when the slider scrolls by itself.
+- `pause-label` and `play-label` are the button's texts. Pass them in the language of the page.
+- Nuxt imports `useTurns` automatically; a composable of the site with the same name wins. In Vite: `import { useTurns } from '@ai.all/ui/turns'`.
 
 ## Cookie consent
 

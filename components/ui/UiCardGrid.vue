@@ -31,7 +31,7 @@ withDefaults(
   & > .cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+    gap: var(--grid-gutter, var(--space-4));
   }
   & > .cards.-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));

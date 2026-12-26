@@ -56,7 +56,7 @@ defineProps<{ items: { title: string; text: string }[] }>();
       width: 2rem;
       height: 2rem;
       margin-bottom: var(--space-2);
-      border-radius: 50%;
+      border-radius: var(--radius-pill);
       background: var(--color-brand);
       color: var(--color-brand-contrast);
       font-size: var(--text-sm);

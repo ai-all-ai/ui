@@ -240,7 +240,7 @@ withDefaults(
     height: 1em;
     border: 2px solid currentColor;
     border-right-color: transparent;
-    border-radius: 50%;
+    border-radius: var(--radius-round, 9999px);
     animation: btn-spin 700ms linear infinite;
   }
 

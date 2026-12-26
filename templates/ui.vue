@@ -27,6 +27,7 @@ import UiChips from '../components/ui/UiChips.vue';
 import UiConsent from '../components/ui/UiConsent.vue';
 import UiCopyButton from '../components/ui/UiCopyButton.vue';
 import UiCounter from '../components/ui/UiCounter.vue';
+import UiEdgeMark from '../components/ui/UiEdgeMark.vue';
 import UiField from '../components/ui/UiField.vue';
 import UiIcon from '../components/ui/UiIcon.vue';
 import UiImg from '../components/ui/UiImg.vue';
@@ -401,7 +402,7 @@ const spaces = [
   '--space-12',
   '--space-16',
 ];
-const radii = ['--radius-sm', '--radius-md', '--radius-lg', '--radius-pill'];
+const radii = ['--radius-base', '--radius-sm', '--radius-md', '--radius-lg', '--radius-pill'];
 const shadows = ['--shadow-card', '--shadow-modal'];
 
 const values = ref<Record<string, string>>({});
@@ -1058,9 +1059,20 @@ const catalog: Entry[] = [
     name: 'Media frame',
     level: 'atom',
     component: 'UiMedia',
-    classes: 'media, -empty, -round',
-    description: 'Photo cropped to a ratio, or a grey placeholder until the photo exists.',
-    usage: '<UiMedia alt="Product photo" ratio="16 / 9" />',
+    classes: 'media, -empty, -round, -captioned; caption',
+    description:
+      'Photo cropped to a ratio, or a grey placeholder until the photo exists. The caption stays outside the crop, so it is never cut.',
+    usage: '<UiMedia alt="Product photo" ratio="16 / 9" caption="What it shows" />',
+  },
+  {
+    id: 'EDGEMARK-01',
+    name: 'Edge mark',
+    level: 'atom',
+    component: 'UiEdgeMark',
+    classes: 'edge-mark, -start, -center; check',
+    description:
+      'Sign of the chosen block, on its top border and half outside, so it takes no room from the text: options, plans, payment methods, tabs. The block has position: relative.',
+    usage: '<UiEdgeMark v-if="chosen" />',
   },
   {
     id: 'FIELD-01',
@@ -1114,8 +1126,9 @@ const catalog: Entry[] = [
     name: 'Price box',
     level: 'molecule',
     component: 'UiPriceBox',
-    classes: 'pbox',
-    description: 'Base and extras lines over a total box; money formatted with Intl.',
+    classes: 'pbox, -card, -selected',
+    description:
+      'Base and extras lines over a total box; money formatted with Intl. With the selected prop it is one of several plans, and the chosen one carries the edge mark.',
     usage:
       '<UiPriceBox base-label="Base" :base="900" extras-label="Extras" :extras="120" total-label="Total" :total="1020" />',
   },
@@ -1185,10 +1198,10 @@ const catalog: Entry[] = [
     name: 'Slider controls',
     level: 'molecule',
     component: 'UiSliderNav',
-    classes: 'slider-nav -numbered, -small, -on-dark; dot, arrow',
+    classes: 'slider-nav -numbered, -small, -on-dark; dot, arrow, toggle',
     description:
-      'Navigation for any slider: dots and arrows, numbers, arrows only or dots only; small; on dark.',
-    usage: '<UiSliderNav v-model="index" :count="5" />',
+      'Navigation for any slider: dots and arrows, numbers, arrows only or dots only; small; on dark. A slider that turns by itself adds the pause button with v-model:playing.',
+    usage: '<UiSliderNav v-model="index" v-model:playing="playing" :count="5" />',
     matrix: 'SLIDER',
   },
   {
@@ -1403,7 +1416,8 @@ const devTools = [
     switch: '',
     note: 'Columns inside the page container, to check that blocks start and end on the grid. A dashed line runs one base step outside the columns.',
     checks: [
-      '12, 16 or 24 columns inside --content-width',
+      '12, 16 or 24 columns inside the content container of the page',
+      'the container is found by itself; data-dev-grid names it when the button says "no container"',
       '--grid-gutter between columns',
       'dashed edge --grid-edge outside them',
     ],
@@ -1413,7 +1427,7 @@ const devTools = [
     name: 'Baseline rhythm',
     key: 'R',
     switch: 'Show horizontal lines every --rhythm-step',
-    note: 'Horizontal lines every base step, to check vertical spacing: text, cards and gaps should sit on them.',
+    note: 'Horizontal lines every base step from the top of the content, scrolling with it, to check vertical spacing: text, cards and gaps should sit on them.',
     checks: ['line every --rhythm-step (8 px by default)', 'paddings and gaps in multiples of it'],
   },
   {
@@ -1542,6 +1556,7 @@ const demo = reactive({
   extras: ['Delivery'] as string[],
   slide: 1,
   num: 0,
+  payment: 'card',
   lightbox: false,
   consent: false,
   consentOpen: false,
@@ -1790,6 +1805,13 @@ const sliderMatrix: MVariant[] = [
     props: { arrows: false },
     attrs: ' :arrows="false"',
   },
+  {
+    id: 'playing',
+    name: 'With pause',
+    note: 'for a slider that turns by itself, with useTurns',
+    props: { playing: true },
+    attrs: ' v-model:playing="playing"',
+  },
 ].map((v) => ({
   id: v.id,
   name: v.name,
@@ -1797,6 +1819,7 @@ const sliderMatrix: MVariant[] = [
   note: v.note,
   comp: UiSliderNav,
   model: true,
+  wide: v.id === 'playing',
   cells: cellsFrom(
     `slider-${v.id}`,
     { count: 4, modelValue: 1, ...v.props },
@@ -1877,6 +1900,10 @@ const bindCell = (v: MVariant, c: MCell) => {
     ...c.props,
     modelValue: cellModel[c.key],
     'onUpdate:modelValue': (x: unknown) => (cellModel[c.key] = x),
+    ...('playing' in c.props && {
+      playing: cellModel[`${c.key}-playing`] ?? c.props.playing,
+      'onUpdate:playing': (x: unknown) => (cellModel[`${c.key}-playing`] = x),
+    }),
   };
 };
 const modalTypes = [
@@ -2054,6 +2081,11 @@ const plans = [
   { value: 'basic', label: 'Basic' },
   { value: 'pro', label: 'Pro' },
   { value: 'team', label: 'Team' },
+];
+const payments = [
+  { id: 'card', name: 'Card', text: 'Paid at once.' },
+  { id: 'transfer', name: 'Bank transfer', text: 'Within three days, by invoice.' },
+  { id: 'cash', name: 'Cash', text: 'On delivery.' },
 ];
 const steps = ['Product', 'Options', 'Details', 'Confirm'];
 const road = [
@@ -3340,6 +3372,29 @@ const icons = [
               />
               <UiMedia class="media" alt="Photo coming soon" ratio="4 / 3" />
               <UiMedia class="media" :src="photo" alt="Rounded photo" ratio="1 / 1" round />
+              <UiMedia
+                class="media"
+                :src="photo"
+                alt="Photo with a caption"
+                ratio="4 / 3"
+                caption="A caption stays under the frame, whole, however long it is"
+              />
+            </template>
+            <template v-else-if="e.id === 'EDGEMARK-01'">
+              <fieldset class="choices">
+                <legend>Payment method</legend>
+                <label
+                  v-for="p in payments"
+                  :key="p.id"
+                  class="choice"
+                  :class="{ '-selected': demo.payment === p.id }"
+                >
+                  <UiEdgeMark v-if="demo.payment === p.id" />
+                  <input v-model="demo.payment" type="radio" name="edge-payment" :value="p.id" />
+                  <strong>{{ p.name }}</strong>
+                  <span class="muted">{{ p.text }}</span>
+                </label>
+              </fieldset>
             </template>
             <template v-else-if="e.id === 'FIELD-01'">
               <div class="form">
@@ -3476,6 +3531,19 @@ const icons = [
                   total-label="Estimated total"
                   :total="53100"
                   note="Tax included"
+                  locale="en-US"
+                  currency="USD"
+                />
+              </div>
+              <div v-for="on in [true, false]" :key="String(on)" class="narrow">
+                <UiPriceBox
+                  :selected="on"
+                  base-label="Base price"
+                  :base="on ? 49900 : 39900"
+                  extras-label="Extras"
+                  :extras="on ? 3200 : 0"
+                  :total-label="on ? 'Chosen plan' : 'Other plan'"
+                  :total="on ? 53100 : 39900"
                   locale="en-US"
                   currency="USD"
                 />
@@ -3893,7 +3961,7 @@ const icons = [
   inline-size: auto;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-ink-700);
   font: inherit;
@@ -3921,7 +3989,7 @@ const icons = [
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-ink);
   cursor: pointer;
@@ -4678,6 +4746,40 @@ const icons = [
   .stack {
     display: grid;
     gap: var(--space-3);
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: var(--space-4);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .choices > legend {
+    margin-bottom: var(--space-3);
+    padding: 0;
+    font-size: var(--text-sm);
+  }
+  .choice {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-weight: 400;
+    cursor: pointer;
+    &.-selected {
+      border-color: var(--color-brand);
+    }
+    & > .muted {
+      grid-column: 2;
+      margin: 0;
+    }
   }
   .narrow {
     width: min(100%, 24rem);

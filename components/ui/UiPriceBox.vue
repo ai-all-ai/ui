@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import UiEdgeMark from './UiEdgeMark.vue';
+
 // Price box: base and extras lines over a box with the total and a note. Money is formatted with Intl; cents show only when there are any.
+// `selected` makes it one of several plans: true or false draws a card frame of the same size, true adds the brand border
+// and the edge mark. The control that chooses the plan (a radio, a button) stays with the page.
 const props = withDefaults(
   defineProps<{
     baseLabel: string;
@@ -11,8 +15,9 @@ const props = withDefaults(
     note?: string;
     currency?: string;
     locale?: string;
+    selected?: boolean;
   }>(),
-  { note: '', currency: 'EUR', locale: undefined },
+  { note: '', currency: 'EUR', locale: undefined, selected: undefined },
 );
 const money = (value: number, sign = false) =>
   new Intl.NumberFormat(props.locale, {
@@ -24,7 +29,8 @@ const money = (value: number, sign = false) =>
 </script>
 
 <template>
-  <div class="pbox">
+  <div class="pbox" :class="{ '-card': selected !== undefined, '-selected': selected }">
+    <UiEdgeMark v-if="selected" />
     <p class="line">
       <span>{{ baseLabel }}</span><span>{{ money(base) }}</span>
     </p>
@@ -43,6 +49,16 @@ const money = (value: number, sign = false) =>
 .pbox {
   display: grid;
   gap: var(--space-2);
+  &.-card {
+    position: relative;
+    padding: var(--space-4);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  &.-selected {
+    border-color: var(--color-brand);
+  }
   & > .line {
     display: flex;
     justify-content: space-between;

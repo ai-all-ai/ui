@@ -514,7 +514,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     height: var(--gallery-control-size);
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: transparent;
   }
 }
@@ -674,7 +674,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     aspect-ratio: 1 / 1;
     place-items: center;
     overflow: hidden;
-    border-radius: 0.3rem;
+    border-radius: var(--radius-sm);
     background: var(--color-surface-muted);
   }
   &.-dark .pic {
@@ -694,7 +694,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     width: 1.7rem;
     height: 1.7rem;
     border: 2px solid var(--color-surface);
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: var(--color-veil);
     color: transparent;
     font-weight: 700;

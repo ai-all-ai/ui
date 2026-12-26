@@ -129,8 +129,8 @@ use the same height for their width.
 `UiField`, `UiSelect`, `UiCheckbox` and `UiSwitch` take `name` and `disabled`; the
 name goes to the native control, so they work in a plain HTML form and `FormData`.
 
-- **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia`
-- **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox`, `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time)
+- **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia` (with an optional caption), `UiEdgeMark` (the mark of a chosen block)
+- **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox` (one box, or one of several plans with `selected`), `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`; pause button, see [Site setup](docs/SITE-SETUP.md#a-slider-that-turns-by-itself)), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time)
 - **Organisms:** `UiCardGrid`, `UiModal`, `UiLightbox`, `UiConsent` (cookie consent; see [Site setup](docs/SITE-SETUP.md#cookie-consent))
 - **Tools:** `UiDevTools` (layout grid, baseline rhythm, outlines, viewport size and a visual a11y/SEO check, in development)
 

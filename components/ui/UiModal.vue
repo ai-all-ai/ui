@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: var(--color-glass);
     color: var(--color-ink-600);
     cursor: pointer;

@@ -10,6 +10,10 @@ The full rules are in DS7: `02-design-system/CSS-CONVENTIONS.md` in the ds7 pack
 - **Custom properties use fallbacks when read** (`color: var(--counter-ink, var(--color-ink))`). Do not put defaults on the component root; modifiers may set values they intentionally override.
 - **Responsive components follow their container**, using intrinsic layout or `container-type` and `@container`. Viewport media queries are reserved for page-viewport behavior.
 - **Tokens only**: colour, space, radius and type come from `var(--color-*)`, `var(--space-*)`, `var(--radius-*)`, `var(--text-*)`.
+- **Corners follow one number.** `border-radius` is always a `--radius-*` token. Pills and round controls use `--radius-pill`, which follows `--radius-base`. `--radius-round` is only for what is round by meaning, whatever the site's corners are: the switch and the spinner.
+- **Parts of a block stand on the content columns.** Use `grid-template-columns: var(--cols-4) minmax(0, 1fr)` with `column-gap: var(--grid-gutter)`, not unequal `fr` shares.
+- **Texts of different size in one row share a baseline**: `align-items: baseline`. Only an icon, a badge or a control is centred against text.
+- **A caption or a mark stays outside whatever clips.** The part that crops is the picture itself, not the frame around it.
 - **No `!important`** in component styles.
 - **ARIA state** for accessible state (`[aria-selected='true']`); dash modifiers for visual state (`.tab.-active`).
 
@@ -44,13 +48,13 @@ These come from DS7 (`02-design-system/CSS-CONVENTIONS.md`, sections 3 and 11). 
 
 ## Viewport breakpoints
 
-One viewport scale for the kit, in `tokens/breakpoints.json`: **480, 768, 1024, 1280, 1440 px**. `UiDevTools` uses it to label the current viewport band; the Brandbook and kit header use viewport CSS where the page layout itself needs it. Reusable UI components adapt to their container instead:
+One viewport scale for the kit, in `tokens/breakpoints.json`: **480, 768, 1024, 1280, 1440 px**. `UiDevTools` uses it to label the current viewport band; the Brandbook, the gallery and the kit header use viewport CSS where the page layout itself needs it. Reusable UI components adapt to their container instead:
 
 | Breakpoint | Band                      | Viewport use                        |
 | ---------- | ------------------------- | ----------------------------------- |
-| 480 px     | phone                     | viewport-band label                 |
-| 768 px     | tablet, narrow (portrait) | Brandbook layout                    |
-| 1024 px    | tablet, wide (landscape)  | viewport-band label                 |
+| 480 px     | phone                     | Brandbook links, viewport-band label |
+| 768 px     | tablet, narrow (portrait) | Brandbook and gallery layout        |
+| 1024 px    | tablet, wide (landscape)  | gallery layout, viewport-band label |
 | 1280 px    | laptop                    | kit header and viewport-band label |
 | 1440 px    | desktop                   | viewport-band label                 |
 

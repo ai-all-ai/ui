@@ -92,11 +92,13 @@ for (const [file, prefix, extension] of [
       .join('\n') + '\n',
   );
 }
-const tools = await readFile(join(root, 'runtime/dev-tools.ts'), 'utf8');
-await write(
-  'runtime/dev-tools.mjs',
-  (await transform(tools, { loader: 'ts', format: 'esm', target: 'es2020' })).code,
-);
+for (const name of ['dev-tools', 'turns']) {
+  const source = await readFile(join(root, `runtime/${name}.ts`), 'utf8');
+  await write(
+    `runtime/${name}.mjs`,
+    (await transform(source, { loader: 'ts', format: 'esm', target: 'es2020' })).code,
+  );
+}
 // The gallery's server files: Nitro does not compile TypeScript inside node_modules, so a site gets plain JavaScript.
 // Imports are explicit (`#imports`), because nothing auto-imports them there either.
 const galleryServer = join(root, 'gallery/server');

@@ -58,7 +58,7 @@ defineProps<{ steps: string[]; current: number; label: string }>();
     width: 1.9rem;
     height: 1.9rem;
     border: 1px solid var(--color-line-strong);
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: var(--color-surface);
     font-weight: 600;
   }

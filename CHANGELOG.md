@@ -4,6 +4,40 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Added
+
+- `--radius-base`: one number for every corner. From 0 to 2px all corners get exactly that value, pills and round controls included; above it they scale as before. `--radius-round` is for shapes that are round by meaning: the switch and the spinner.
+- `--cols-2` to `--cols-8`: the width of that many of the 12 content columns, so the parts of a block start on the grid.
+- `UiEdgeMark` (`EDGEMARK-01`): the mark of a chosen block, on its top border and half outside. `UiPriceBox` shows it with the new `selected` prop, which makes the box one of several plans.
+- `UiSliderNav`: a pause button with `v-model:playing`, `pause-label` and `play-label`. `useTurns` (`@ai.all/ui/turns`, automatic in Nuxt) turns the slides: it waits for the pointer, the focus and a hidden tab, stops on a choice by hand, and respects reduced motion.
+- `UiMedia`: `caption`, as a prop or a slot, under the frame and outside the part that crops.
+
+### Changed
+
+- `ui init` in a new project loads the styles as one file (`css: 'bundle'`), before the site's own, so a site class added to a ui component wins on every load. With styles per component the result depended on the load order, and a button could shift on the first page view. Existing sites keep their setting.
+- Developer grid (`Alt` + `G`): it finds the page's content container instead of taking `<main>`, so the columns match the content on pages with full-width backgrounds. `data-dev-grid` still names the container; the button says so when none is found.
+- Baseline rhythm (`Alt` + `R`): the lines start at the top of `<main>` and scroll with the page.
+- Round parts of `UiSliderNav`, `UiCounter`, `UiStepper`, `UiTimeline`, `UiSelect`, `UiModal`, the native select, the Brandbook and the gallery follow `--radius-pill` instead of a fixed `50%`.
+- `UiCardGrid` uses `--grid-gutter` between cards, so equal cards stand on the content columns.
+- `UiChips` with `inline`: the legend and the choices share a baseline.
+
+### Compatibility
+
+With the default theme only the inline legend of `UiChips` moves, by a pixel or two. Check these in a site with its own theme:
+
+- A site that sets `--radius-pill` or `--radius-full` to a small value: arrows, step numbers, counter buttons and close buttons were round and now follow it. To keep one round, set `border-radius: 50%` on it in the site's CSS.
+- A site that sets `--grid-gutter`: `UiCardGrid` had a fixed gap of `--space-4` and now uses the gutter.
+- A site that sets `--radius-sm`, `--radius-md` and `--radius-lg` one by one keeps its values. To use the single number, remove them and set `--radius-base`.
+- A site where ui components with an extra class shift on load, or need doubled selectors such as `.btn.btn`: set `aiallUi: { css: 'bundle' }` and compare the pages, because rules that used to lose start to work. `docs/SITE-SETUP.md` explains the choice.
+- A site with its own copy of `theme-base.css` and without the package foundation does not get the new tokens; copy them from `tokens/theme-base.css`. The components work without them.
+
+### Documentation
+
+- `aiallUi.devTools` takes `'dev'`, `true` or `false`; `always` belongs to `runtimeConfig.public.uiDevTools`. The comment in the site setup guide said otherwise.
+- The gallery guide names several source folders and 14 columns, the Brandbook guide says where the grid and the detail level are, and the breakpoint table lists what each width does now.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

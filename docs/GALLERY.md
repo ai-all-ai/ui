@@ -14,7 +14,7 @@ export default defineNuxtConfig({
 });
 ```
 
-- `folder` (default `ds`): the one folder the gallery reads, relative to the site's project root (`<project>/ds/`). To choose another folder, change `aiallUi.gallery.folder` in `nuxt.config.ts` and restart the dev server. Files are read from there, never from `public/`.
+- `folder` (default `ds`): the folder the gallery reads, relative to the site's project root (`<project>/ds/`), or several separated by commas (`'ds, photos'`). To choose another folder, change `aiallUi.gallery.folder` in `nuxt.config.ts` and restart the dev server. Files are read from there, never from `public/`.
 - `git` (default `'ignore'`): `'ignore'` adds `/ds/` to the site's `.gitignore` once, so large originals stay out of the repository; `'track'` leaves git alone.
 
 The page is at `/ui/ds`. The Brandbook's Tools tab links to it, and the gallery header links back to Tools (`← Brandbook`).
@@ -26,7 +26,7 @@ The floating controls expand search within the toolbar and open settings in a si
 - **Title row:** `@ai.all/ui · DS7 ← Brandbook`, then **Source files**. On the right, three groups:
   - **Show:** `Name` (copies the file name) or `Path` (copies the path inside `ds/`).
   - **Background:** `Light` or `Dark`, to check a picture on both.
-  - **Columns:** `4 per row` or `7 per row`.
+  - **Columns:** `4 per row`, `7 per row` or `14 per row`.
 - **Folder row:** `All`, or one folder with its file count (`. (3)` is the root of `ds/`), and **Search by name**. Folder filters wrap onto multiple lines.
 - **Action panel:** the count of selected files, the buttons and the settings (see [Process](#process)).
 - **Grid of cards:** one card per image, with a circle to select it.
@@ -36,7 +36,7 @@ The floating controls expand search within the toolbar and open settings in a si
 - **Folders:** click a folder to show only its files. `All` shows everything. Single-file deletion asks for confirmation in the gallery toolbar.
 - **Search:** filters by file name as you type.
 - **Select:** click the circle on a card. Shift with a second click selects the range between them.
-- **Select all / Clear:** selects every file shown (after folder and search filters) or clears the selection.
+- **Select all / Clear selection:** selects every file shown (after folder and search filters) or clears the selection.
 - **View:** click the picture for a full-size viewer.
 - **Copy:** copies the names (Show: Name) or the paths (Show: Path) of the selected files, one per line.
 

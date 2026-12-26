@@ -105,7 +105,7 @@ const toggle = (value: string) => {
 
   &.-inline {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-2);
 
     & > .legend {

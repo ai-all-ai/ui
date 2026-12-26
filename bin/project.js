@@ -17,6 +17,16 @@ const PAGE = 'app/pages/ui.vue';
 const MODULE = 'modules/aiall-ui.mjs';
 const RULES = 'ui/ALL.md';
 const files = new Set([APP, HEAD, MAIN, BRAND, THEME, BASE, PAGE, MODULE, RULES, PACK]);
+const CLASSIC_MODULE = "export { default } from '@ai.all/ui/nuxt';\n";
+// One stylesheet, loaded before the site's own: with styles per component the load order decides who wins a tie.
+const NEW_MODULE = `import ui from '@ai.all/ui/nuxt';
+
+// The styles of ui load first, as one file, so the site's own classes win. nuxt.config.ts (aiallUi) can change it.
+export default (options, nuxt) => {
+  nuxt.options.aiallUi = { css: 'bundle', ...nuxt.options.aiallUi };
+  return ui(options, nuxt);
+};
+`;
 const json = (data) => JSON.stringify(data, null, 2) + '\n';
 const hash = (content) =>
   content === null ? null : createHash('sha256').update(content).digest('hex');
@@ -134,8 +144,15 @@ export function projectCommand(root, cwd, command, args) {
     for (const directive of pack.directives ?? [])
       directive.doc = docs[directive.doc] ?? directive.doc;
 
+    // A site that already runs ui keeps its style order: the switch could change how it looks.
+    const before = read(MODULE);
+    const inConfig = ['ts', 'js', 'mjs'].some((ext) =>
+      read(`nuxt.config.${ext}`)?.includes('@ai.all/ui'),
+    );
+    const fresh = before === null && previous === null && !inConfig;
+
     const desired = {
-      [MODULE]: "export { default } from '@ai.all/ui/nuxt';\n",
+      [MODULE]: fresh || before === NEW_MODULE ? NEW_MODULE : CLASSIC_MODULE,
       [BRAND]:
         '/* Override @ai.all/ui design tokens here. The Nuxt module loads the defaults. */\n',
       [BASE]: '/* Add project-wide base styles here. The Nuxt module loads the defaults. */\n',

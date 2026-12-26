@@ -3,8 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { useUiDevTools } from '@ai.all/ui/dev-tools';
 // Developer tools over the page, for checking layout:
-// - layout grid: 12 / 16 / 24 columns inside --content-width, a dashed line one base step (--grid-edge) outside (Alt+G);
-// - baseline rhythm: horizontal lines every --rhythm-step to check vertical spacing (Alt+R);
+// - layout grid: 12 / 16 / 24 columns inside the page's content container, a dashed line one base step (--grid-edge) outside (Alt+G);
+// - baseline rhythm: horizontal lines every --rhythm-step from the top of <main>, scrolling with the page (Alt+R);
 // - outlines: a thin outline on every element to see boxes and overflow (Alt+O);
 // - viewport size: width × height and the breakpoint in a corner badge (Alt+S);
 // - audit: marks in red what a page is missing for accessibility and SEO (no alt, no label, no name, skipped
@@ -33,25 +33,100 @@ const measureViewport = () => {
   const w = window.innerWidth;
   viewport.value = `${w} × ${window.innerHeight} · ${band()}`;
 };
-// the grid follows the page's real content box (the element with data-dev-grid, else <main>), so it matches the
-// project's own container, not a fixed token width; re-measured on resize and on route change
-const box = ref({ left: 0, width: 0 });
-const edge = ref(24); // --grid-edge in px
-const measureBox = () => {
-  const el = (document.querySelector('[data-dev-grid]') ||
-    document.querySelector('main') ||
-    document.body) as HTMLElement;
+// The grid follows the page's real content container, not a fixed token width. An element with data-dev-grid names it;
+// without one it is found: backgrounds and photos may run the full width, the content box they share does not.
+type Box = { left: number; width: number };
+const box = ref<Box>({ left: 0, width: 0 });
+const fallback = ref(false); // no container found: the grid is drawn over <main> and the button says so
+const mainOf = () => document.querySelector('main') ?? document.body;
+const inner = (el: Element): Box => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
   const pl = parseFloat(cs.paddingLeft) || 0;
   const pr = parseFloat(cs.paddingRight) || 0;
-  box.value = { left: r.left + pl, width: Math.max(0, r.width - pl - pr) };
+  return { left: r.left + pl, width: Math.max(0, r.width - pl - pr) };
+};
+// max-width: 100% (every photo has it) limits nothing; 73rem or min(100%, 73rem) does.
+const limited = (cs: CSSStyleDeclaration) => /\dpx/.test(cs.maxWidth);
+// A block fills its parent unless something narrows it: width: min(100% - 4rem, 73rem) leaves no max-width to read.
+const narrowed = (el: Element, parent: Element) => {
+  const width = el.getBoundingClientRect().width;
+  const room = inner(parent).width;
+  return width < room - 1 && width > room / 3;
+};
+// Media fills whatever it is given, and text is often centred with a width of its own: neither is a container.
+const CONTENT =
+  'img, picture, svg, video, canvas, iframe, object, embed, p, h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, figure, table, pre, form, a, button';
+const contentBox = (): Box | undefined => {
+  const main = mainOf();
+  const m = main.getBoundingClientRect();
+  const page = document.documentElement.clientWidth;
+  // <main> itself is the container
+  if (limited(getComputedStyle(main)) && inner(main).width < page - 1) return inner(main);
+  const seen = new Map<string, Box & { n: number }>();
+  const collect = (parent: Element, byPadding: boolean) => {
+    for (const el of parent.children) {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || el.matches(CONTENT)) continue;
+      if (cs.position !== 'fixed' && cs.position !== 'absolute' && cs.display !== 'inline') {
+        const b = inner(el);
+        const centred = Math.abs(2 * b.left + b.width - 2 * m.left - m.width) <= 2;
+        const narrower = b.width > 0 && b.width < page - 1;
+        if (centred && narrower && (byPadding || limited(cs) || narrowed(el, parent))) {
+          const key = `${Math.round(b.left)}|${Math.round(b.width)}`;
+          seen.set(key, { ...b, n: (seen.get(key)?.n ?? 0) + 1 });
+          continue; // a centred text inside a container is not another container
+        }
+      }
+      collect(el, byPadding);
+    }
+  };
+  collect(main, false);
+  // nothing limits the width: the container is made by side padding only
+  if (!seen.size) collect(main, true);
+  return [...seen.values()].sort((a, b) => b.n - a.n || b.width - a.width)[0];
+};
+const edge = ref(24); // --grid-edge in px
+const measureBox = () => {
+  const own = document.querySelector('[data-dev-grid]');
+  const found = own ? inner(own) : contentBox();
+  box.value = found ?? inner(mainOf());
+  fallback.value = !found;
   const e = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--grid-edge'));
   if (Number.isFinite(e)) edge.value = e;
 };
+// The rhythm lines start at the top of <main> and belong to the page, so they scroll with the text they are checked against.
+const rhythmLayer = ref<HTMLElement | null>(null);
+const rhythmBox = ref({ top: 0, left: 0, width: 0, height: 0 });
+const measureRhythm = () => {
+  const layer = rhythmLayer.value;
+  if (!layer) return;
+  const top = mainOf().getBoundingClientRect().top;
+  const bottom = Math.max(
+    document.body.getBoundingClientRect().bottom,
+    mainOf().getBoundingClientRect().bottom,
+  );
+  const host = layer.offsetParent;
+  const placed = host && getComputedStyle(host).position !== 'static';
+  const origin = placed ? host.getBoundingClientRect() : { top: -scrollY, left: -scrollX };
+  rhythmBox.value = {
+    top: top - origin.top - (placed ? host.clientTop : 0),
+    left: -scrollX - origin.left - (placed ? host.clientLeft : 0),
+    width: document.documentElement.clientWidth,
+    height: Math.max(0, bottom - top),
+  };
+};
 const measure = () => {
   measureViewport();
-  measureBox();
+  if (cols.value) measureBox();
+  if (rhythm.value) measureRhythm();
+};
+// late images, fonts and opened blocks move the content after the first measure
+let resized: ResizeObserver | undefined;
+let frame = 0;
+const measureSoon = () => {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(measure);
 };
 const onKey = (e: KeyboardEvent) => {
   if (!e.altKey) return;
@@ -150,6 +225,7 @@ const runAudit = () => {
 };
 const goTo = (el: Element | null) => el?.scrollIntoView({ block: 'center' });
 watch(audit, () => nextTick(runAudit));
+watch([cols, rhythm], () => nextTick(measure));
 watch([cols, button, rhythm, outlines, size, audit], () => {
   document.documentElement.classList.toggle('dev-outlines', outlines.value);
   try {
@@ -169,8 +245,6 @@ watch([cols, button, rhythm, outlines, size, audit], () => {
   }
 });
 onMounted(() => {
-  measure();
-  window.addEventListener('resize', measure);
   if (!visible) return;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -186,9 +260,12 @@ onMounted(() => {
   measure();
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', measure);
+  resized = new ResizeObserver(measureSoon);
+  resized.observe(document.body);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', measure);
+  resized?.disconnect();
+  cancelAnimationFrame(frame);
   window.removeEventListener('keydown', onKey);
   window.removeEventListener('resize', measure);
   document.documentElement.classList.remove('dev-outlines');
@@ -213,10 +290,14 @@ defineExpose({ runAudit });
       type="button"
       class="btn"
       :aria-pressed="cols > 0"
-      title="Layout grid (Alt+G)"
+      :title="
+        cols && fallback
+          ? 'No content container found: put data-dev-grid on it (Alt+G)'
+          : 'Layout grid (Alt+G)'
+      "
       @click="next"
     >
-      Grid{{ cols ? ` ${cols}` : '' }}
+      Grid{{ cols ? ` ${cols}${fallback ? ' · no container' : ''}` : '' }}
     </button>
     <div
       v-if="cols"
@@ -232,7 +313,18 @@ defineExpose({ runAudit });
       :style="{ left: `${box.left - edge}px`, width: `${box.width + edge * 2}px` }"
       aria-hidden="true"
     />
-    <div v-if="rhythm" class="rhythm" aria-hidden="true" />
+    <div
+      v-if="rhythm"
+      ref="rhythmLayer"
+      class="rhythm"
+      :style="{
+        top: `${rhythmBox.top}px`,
+        left: `${rhythmBox.left}px`,
+        width: `${rhythmBox.width}px`,
+        height: `${rhythmBox.height}px`,
+      }"
+      aria-hidden="true"
+    />
     <output v-if="size" class="size">{{ viewport }}</output>
     <aside v-if="audit" class="audit" aria-label="Page audit">
       <p class="audit-head">
@@ -287,6 +379,9 @@ defineExpose({ runAudit });
   pointer-events: none;
   opacity: 0.85;
 }
+.dev-grid > .rhythm {
+  position: absolute;
+}
 .dev-grid > .lines {
   display: grid;
   grid-template-columns: repeat(var(--dev-cols), minmax(0, 1fr));
@@ -301,7 +396,6 @@ defineExpose({ runAudit });
   border-inline: 1px dashed var(--color-danger);
 }
 .dev-grid > .rhythm {
-  width: 100%;
   background: repeating-linear-gradient(
     to bottom,
     transparent 0 calc(var(--rhythm-step) - 1px),

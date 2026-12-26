@@ -109,7 +109,7 @@ const showError = computed(() => touched.value && props.required && !model.value
     width: 1.75rem;
     height: 1.75rem;
     place-items: center;
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: var(--color-accent-soft);
     color: var(--color-ink);
     pointer-events: none;

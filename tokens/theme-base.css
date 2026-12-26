@@ -1,4 +1,10 @@
 /* @ai.all/ui base monochrome design tokens. A project overrides the brand block in its own theme.css. */
+/* Typed, so that --radius-base: 0 (no unit) counts as a length in the formulas below */
+@property --radius-base {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 4px;
+}
 :root {
   /* Surface and ink */
   --color-paper: #fafafa;
@@ -78,6 +84,14 @@
     var(--rhythm-step) * 4
   ); /* side margins: four base steps (32 px) on both sides */
   --grid-gutter: var(--space-4);
+  /* Width of n of the 12 content columns, gutters between them included: grid-template-columns: var(--cols-4) minmax(0, 1fr) */
+  --cols-2: calc((100% - 11 * var(--grid-gutter)) * 2 / 12 + 1 * var(--grid-gutter));
+  --cols-3: calc((100% - 11 * var(--grid-gutter)) * 3 / 12 + 2 * var(--grid-gutter));
+  --cols-4: calc((100% - 11 * var(--grid-gutter)) * 4 / 12 + 3 * var(--grid-gutter));
+  --cols-5: calc((100% - 11 * var(--grid-gutter)) * 5 / 12 + 4 * var(--grid-gutter));
+  --cols-6: calc((100% - 11 * var(--grid-gutter)) * 6 / 12 + 5 * var(--grid-gutter));
+  --cols-7: calc((100% - 11 * var(--grid-gutter)) * 7 / 12 + 6 * var(--grid-gutter));
+  --cols-8: calc((100% - 11 * var(--grid-gutter)) * 8 / 12 + 7 * var(--grid-gutter));
   --page-max: var(
     --content-width
   ); /* the page width is the site's content width (set in its theme.css) */
@@ -94,12 +108,15 @@
   --leading-h2: calc(var(--rhythm-step) * 5); /* 40 px */
   --leading-h1: calc(var(--rhythm-step) * 6); /* 48 px */
 
-  /* Radiuses and shadows */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-  --radius-pill: var(--radius-full);
+  /* Radiuses and shadows. --radius-base drives every corner: up to 2px all of them get exactly that value, pills and
+     circles included (0 is a square site); above 2px they scale: sm x1, md x2, lg x4, pills and circles fully round */
+  --radius-base: 4px;
+  --radius-full: max(var(--radius-base), (var(--radius-base) - 2px) * 9999);
+  --radius-sm: var(--radius-base);
+  --radius-md: min(2 * var(--radius-base), var(--radius-full));
+  --radius-lg: min(4 * var(--radius-base), var(--radius-full));
+  --radius-pill: var(--radius-full); /* buttons, chips, round controls */
+  --radius-round: 9999px; /* round by meaning, whatever the base is: the switch, a spinner */
   --radius-ui: var(--radius-md);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.04);
   --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18);

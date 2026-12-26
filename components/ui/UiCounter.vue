@@ -117,7 +117,7 @@ const onChange = (e: Event) => {
     place-items: center;
     padding: 0;
     border: 1px solid var(--counter-line, var(--color-line-strong));
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
     background: var(--counter-bg, var(--color-surface));
     color: inherit;
     cursor: pointer;

@@ -43,7 +43,7 @@ const model = defineModel<boolean>({ default: false });
     width: 2.6rem;
     height: 1.5rem;
     border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-round, 9999px);
     background: var(--color-surface-muted);
     transition: background-color 180ms ease;
   }
@@ -53,7 +53,7 @@ const model = defineModel<boolean>({ default: false });
     left: 0.2rem;
     width: 1rem;
     height: 1rem;
-    border-radius: 50%;
+    border-radius: var(--radius-round, 9999px);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
     transform: translateY(-50%);

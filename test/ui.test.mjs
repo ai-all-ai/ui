@@ -231,6 +231,39 @@ test('init and rollback preserve project changes', (t) => {
   assert.ok(!fs.existsSync(tokens));
 });
 
+test('a new project loads the ui styles as one file; an existing one keeps its style order', (t) => {
+  const classic = "export { default } from '@ai.all/ui/nuxt';\n";
+  const site = () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-styles-'));
+    t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+    const run = (...args) =>
+      assert.equal(cp.spawnSync(process.execPath, [CLI, ...args], { cwd: tmp }).status, 0);
+    const file = path.join(tmp, 'modules/aiall-ui.mjs');
+    return { tmp, run, file, module: () => fs.readFileSync(file, 'utf8') };
+  };
+  const fresh = site();
+  fresh.run('init');
+  const created = fresh.module();
+  assert.match(created, /css: 'bundle', \.\.\.nuxt\.options\.aiallUi/);
+  fresh.run('update');
+  assert.equal(fresh.module(), created);
+
+  const existing = site();
+  fs.mkdirSync(path.dirname(existing.file));
+  fs.writeFileSync(existing.file, classic);
+  existing.run('init');
+  existing.run('update');
+  assert.equal(existing.module(), classic);
+
+  const configured = site();
+  fs.writeFileSync(
+    path.join(configured.tmp, 'nuxt.config.ts'),
+    "export default defineNuxtConfig({ modules: ['@ai.all/ui/nuxt'] });\n",
+  );
+  configured.run('init');
+  assert.equal(configured.module(), classic);
+});
+
 test('add does not overwrite a local override', (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-add-local-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

@@ -29,7 +29,7 @@
    - Never use `!important` in component styles.
 
 4. **Living Brandbook Integration:**
-   Every new or modified component appears on the `/ui` brandbook page (`app/pages/ui.vue`) from the npm package with a stable pattern ID (`BTN-01`, `MODAL-01`, `CARD-01`), every variant, size, state and the dark version, before a page uses it.
+   Every new or modified component appears on the `/ui` brandbook page (`app/pages/ui.vue`) from the npm package with a stable pattern ID (`BTN-01`, `MODAL-01`, `GRID-01`), every variant, size, state and the dark version, before a page uses it.
 
 5. **Self-Verification:**
    Before committing, run the UI quality gates on the project's UI components:
@@ -39,8 +39,14 @@
    ```
 
 6. **Developer Tools:**
-   `<UiDevTools />` goes once in `app.vue` or the default layout and covers the whole site: layout grid (`Alt+G`), baseline rhythm (`Alt+R`), outlines (`Alt+O`), viewport size (`Alt+S`) and a visual a11y/SEO check (`Alt+A`). The `/ui` Tools tab switches each one. Site setting `runtimeConfig.public.uiDevTools`: `dev` (default), `always` or `off`; env `NUXT_PUBLIC_UI_DEV_TOOLS`. Layout tokens: `--content-width`, `--page-gutter`, `--grid-gutter`, `--grid-edge`, `--rhythm-step`.
+   `<UiDevTools />` goes once in `app.vue` or the default layout and covers the whole site: layout grid (`Alt+G`), baseline rhythm (`Alt+R`), outlines (`Alt+O`), viewport size (`Alt+S`) and a visual a11y/SEO check (`Alt+A`). The `/ui` Tools tab switches each one. Site setting `runtimeConfig.public.uiDevTools`: `dev` (default), `always` or `off`; env `NUXT_PUBLIC_UI_DEV_TOOLS`. The grid finds the content container itself; put `data-dev-grid` on the container only when the button says "no container" or picks the wrong one. Layout tokens: `--content-width`, `--page-gutter`, `--grid-gutter`, `--cols-2` to `--cols-8`, `--grid-edge`, `--rhythm-step`.
    The source gallery at `/ui/ds` is a development-only media workflow, not a production image pipeline. Read `node_modules/@ai.all/ui/docs/GALLERY.md` before configuring or changing it.
 
-7. **Cookie Consent:**
+7. **Corners, Columns, Choice and Motion:**
+   - Set corners once, with `--radius-base` in the theme. Never write a radius by hand; `50%` and `999px` become `--radius-pill`.
+   - Place the parts of a block with `var(--cols-n) minmax(0, 1fr)` and `column-gap: var(--grid-gutter)`, not with unequal `fr` shares.
+   - Mark a chosen option, plan or payment method with `UiEdgeMark` on its top border, not with a check inside the text.
+   - A slider that turns by itself uses `useTurns` and `UiSliderNav` with `v-model:playing`. Do not write another timer.
+
+8. **Cookie Consent:**
    Use `UiConsent` instead of writing a banner. It asks, stores the choice and reports it through `@consent`; it does not block scripts. Load every optional script from that event, by category, and put a "Cookie settings" link in the footer (`v-model:open`). Pass all texts in the page's language and raise `version` when categories, vendors or purposes change. Read `node_modules/@ai.all/ui/docs/SITE-SETUP.md`, section "Cookie consent", first.

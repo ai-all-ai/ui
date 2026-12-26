@@ -2,6 +2,7 @@
 import {
   addComponent,
   addComponentsDir,
+  addImports,
   addPlugin,
   addServerHandler,
   createResolver,
@@ -56,6 +57,8 @@ export default defineNuxtModule({
             );
       addComponent({ name, filePath, priority: -1 });
     }
+    // useTurns, the clock of a slider that turns by itself; a composable of the same name in the site wins
+    addImports({ name: 'useTurns', from: '@ai.all/ui/turns', priority: -1 });
     // Source gallery (gallery: { folder: 'ds' } in aiallUi): dev only, see gallery/ in the package.
     // A production build gets no route, no API and no .gitignore line, so `nuxt build` and `nuxt generate` never see it.
     const includeGallery = Boolean(options.gallery && nuxt.options.dev);
