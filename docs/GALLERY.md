@@ -37,7 +37,7 @@ The floating controls expand search within the toolbar and open settings in a si
 - **Search:** filters by file name as you type.
 - **Select:** click the circle on a card. Shift with a second click selects the range between them.
 - **Select all / Clear selection:** selects every file shown (after folder and search filters) or clears the selection.
-- **View:** click the picture for a full-size viewer.
+- **View:** click the picture for a full-size viewer. If an optional `<image>.rights.json` sidecar exists beside the image, the viewer displays its source, licence, rights holder, C2PA/provenance and AI status fields.
 - **Copy:** copies the names (Show: Name) or the paths (Show: Path) of the selected files, one per line.
 
 ## Process

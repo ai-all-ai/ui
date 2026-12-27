@@ -4,3 +4,4 @@ dist/
 .output/
 .nuxt/
 *.log
+graphify-out/

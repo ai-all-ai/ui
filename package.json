@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ui",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Standalone Vue UI system, design tokens, Media Engine, Brandbook, and Nuxt developer tools",
   "keywords": [
     "ai.all",
@@ -115,7 +115,9 @@
     "release:check": "bash scripts/release-check.sh",
     "build": "node scripts/build.mjs && vue-tsc -p tsconfig.build.json",
     "prepack": "npm run --silent build",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "graphify:update": "graphify update .",
+    "graphify:check": "git diff --exit-code -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/wiki/index.md"
   },
   "devDependencies": {
     "@vue/compiler-sfc": "3.5.48",

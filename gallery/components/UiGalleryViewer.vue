@@ -12,6 +12,11 @@ export interface GalleryViewerItem {
   before?: string;
   dims?: string;
   copy: string;
+  source?: string;
+  licence?: string;
+  rights?: string;
+  c2pa?: string;
+  aiStatus?: string;
 }
 
 const props = defineProps<{
@@ -117,6 +122,31 @@ onMounted(() => dialog.value?.showModal());
           <img :key="item.key" :src="item.src" :alt="item.name" :class="`-${zoom}`" />
         </figure>
       </div>
+      <dl
+        v-if="item.source || item.licence || item.rights || item.c2pa || item.aiStatus"
+        class="rights"
+      >
+        <div v-if="item.source">
+          <dt>Source</dt>
+          <dd>{{ item.source }}</dd>
+        </div>
+        <div v-if="item.licence">
+          <dt>Licence</dt>
+          <dd>{{ item.licence }}</dd>
+        </div>
+        <div v-if="item.rights">
+          <dt>Rights</dt>
+          <dd>{{ item.rights }}</dd>
+        </div>
+        <div v-if="item.c2pa">
+          <dt>C2PA / provenance</dt>
+          <dd>{{ item.c2pa }}</dd>
+        </div>
+        <div v-if="item.aiStatus">
+          <dt>AI status</dt>
+          <dd>{{ item.aiStatus }}</dd>
+        </div>
+      </dl>
     </div>
   </dialog>
 </template>
@@ -175,6 +205,22 @@ onMounted(() => dialog.value?.showModal());
 }
 .canvas.-pair {
   gap: 2px;
+}
+.gallery-viewer .rights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-paper);
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0.15rem 0 0;
+    overflow-wrap: anywhere;
+  }
 }
 .gallery-viewer {
   .pane {

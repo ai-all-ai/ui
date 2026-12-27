@@ -118,7 +118,12 @@ Only the tokens and base styles are on every page. Everything else is optional: 
 | Developer tools | You check the grid, rhythm or accessibility while building | `<UiDevTools />` once in `app.vue` | Do not place it, or `devTools: false` |
 | Source gallery | You sort and clean source images | On in development, at `/ui/ds` | `gallery: false` |
 | `css: 'bundle'` | The site adds its own classes to ui components | [Which one to choose](#nuxt) | Keep `true` |
-| `UiConsent` | The site sets cookies or loads scripts that are not necessary | [Cookie consent](#cookie-consent) | Do not place it |
+| `UiConsent` | The site sets cookies or loads scripts that are not necessary | [Cookie consent](#cookie-consent) (includes withdrawal action in 1.6.0+) | Do not place it |
+| `UiWithdrawal` | B2C online contracts require a two-step withdrawal form | Place it on your withdrawal page | Do not place it |
+| `UiUnsubscribe` | The site sends marketing e-mail or newsletters | Place it on your unsubscribe page | Do not place it |
+| `UiAiLabel` | The site shows AI-generated or AI-altered content | Place it beside the asset with optional provenance link | Do not place it |
+| `UiAgeGate` | A service requires a configurable minimum-age choice | Place it before gated content | Do not place it |
+| `UiDataRequest` | Visitors can request export or deletion of personal data | Place it on your data-rights page | Do not place it |
 | `UiSearch` | Visitors cannot find a page through the menu alone | [Search and languages](#search-and-languages-in-the-header) | Do not place it |
 | `UiLangPicker` | The site has, or has announced, a second language | [Search and languages](#search-and-languages-in-the-header) | Do not place it |
 | `UiPageNav` | A page is long and visitors look for one part of it | [Navigation on a long page](#navigation-on-a-long-page) | Do not place it |
@@ -381,8 +386,9 @@ const onConsent = (choice: Record<string, unknown>) => {
 - **The choice** is in `localStorage` under `ui-consent` (`storage-key`): `{ "analytics": false, "v": 1, "at": "2026-12-25T09:00:00.000Z", "locale": "en" }`. `@consent` gives the same object after a choice and on every page load that has a stored one. `v`, `at` and `locale` are not available as category IDs.
 - **Asking again:** raise `version` when categories, vendors or purposes change. `max-age-days` asks again after a period; without it a choice does not expire.
 - **Rejecting** takes one click and looks the same as accepting. Every category starts off. Escape rejects on the first question; later it closes the settings and keeps the earlier choice.
-- **Texts:** every label is a prop with an English default. Pass them in the language of the page: `accept-label`, `reject-label`, `settings-label`, `save-label`, `necessary-label` and `necessary-text`.
-- **Tests:** the buttons carry `data-consent="reject"`, `settings`, `save` and `accept`.
+- **Texts:** every label is a prop with an English default. Pass them in the language of the page: `accept-label`, `reject-label`, `settings-label`, `save-label`, `withdraw-label`, `necessary-label` and `necessary-text`.
+- **Withdrawing:** in 1.6.0+, the settings panel includes an explicit withdrawal button (`withdraw-label`) that deletes the configured `storage-key` and emits `@consent` with every category set to `false`.
+- **Tests:** the root carries `data-consent="banner"`, and the buttons carry `data-consent="reject"`, `settings`, `save`, `withdraw` and `accept`.
 - While the bar is visible, it sets `padding-bottom` and `scroll-padding-bottom` on `<html>`, so it does not hide the end of the page or a focused element. `--consent-z` (900) sets its layer.
 
 The component gives the mechanism, not legal compliance. What to ask, which cookies are necessary and how long a choice lasts are decided for each site; DS7 `11-compliance/COMPLIANCE-RULES.md`, section 2, lists the rules.

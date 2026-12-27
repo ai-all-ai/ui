@@ -24,6 +24,7 @@ const props = withDefaults(
     locale?: string;
     acceptLabel?: string;
     rejectLabel?: string;
+    withdrawLabel?: string;
     settingsLabel?: string;
     saveLabel?: string;
     necessaryLabel?: string;
@@ -36,6 +37,7 @@ const props = withDefaults(
     locale: undefined,
     acceptLabel: 'Accept all',
     rejectLabel: 'Reject all',
+    withdrawLabel: 'Withdraw consent',
     settingsLabel: 'Settings',
     saveLabel: 'Save choice',
     necessaryLabel: 'Necessary',
@@ -91,6 +93,22 @@ const save = (allowed: (id: string) => boolean) => {
   close();
   emit('consent', current);
 };
+const withdraw = () => {
+  try {
+    localStorage.removeItem(props.storageKey);
+  } catch {
+    // blocked storage: the choice still applies for this page
+  }
+  current = {
+    ...Object.fromEntries(props.categories.map(({ id }) => [id, false])),
+    v: props.version,
+    at: new Date().toISOString(),
+    locale: props.locale ?? document.documentElement.lang,
+  };
+  chosen.value = Object.fromEntries(props.categories.map(({ id }) => [id, false]));
+  close();
+  emit('consent', current);
+};
 // Leaving without a choice is a reject; with an earlier choice, nothing changes.
 const leave = () => (current ? close() : save(() => false));
 
@@ -136,6 +154,7 @@ onBeforeUnmount(() => {
     v-if="view"
     ref="root"
     class="consent"
+    data-consent="banner"
     tabindex="-1"
     :aria-labelledby="titleId"
     @keydown.esc="leave"
@@ -158,9 +177,18 @@ onBeforeUnmount(() => {
         <UiButton v-if="view === 'ask'" data-consent="settings" @click="showSettings">{{
           settingsLabel
         }}</UiButton>
-        <UiButton v-else data-consent="save" @click="save((id) => chosen[id] === true)">{{
-          saveLabel
-        }}</UiButton>
+        <template v-else>
+          <UiButton
+            data-consent="withdraw"
+            data-ds7-consent="withdraw"
+            variant="outline"
+            @click="withdraw"
+            >{{ withdrawLabel }}</UiButton
+          >
+          <UiButton data-consent="save" @click="save((id) => chosen[id] === true)">{{
+            saveLabel
+          }}</UiButton>
+        </template>
         <UiButton data-consent="accept" @click="save(() => true)">{{ acceptLabel }}</UiButton>
       </div>
     </div>

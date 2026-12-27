@@ -103,6 +103,11 @@ const flat = computed(() =>
       name: file.name,
       size: file.size,
       key: galleryKey(f.folder, file.name),
+      source: file.source,
+      licence: file.licence,
+      rights: file.rights,
+      c2pa: file.c2pa,
+      aiStatus: file.aiStatus,
     })),
   ),
 );
@@ -165,6 +170,11 @@ const viewerItems = computed<GalleryViewerItem[]>(() =>
         src: src(f.folder, f.name),
         dims: `${dims[f.key] || ''} · ${galleryKb(f.size)}`,
         copy: textFor(f.folder, f.name),
+        source: f.source,
+        licence: f.licence,
+        rights: f.rights,
+        c2pa: f.c2pa,
+        aiStatus: f.aiStatus,
       })),
 );
 const viewIdx = computed({

@@ -2,6 +2,11 @@
 export interface GalleryFile {
   name: string;
   size: number;
+  source?: string;
+  licence?: string;
+  rights?: string;
+  c2pa?: string;
+  aiStatus?: string;
 }
 export interface GalleryFolder {
   folder: string;

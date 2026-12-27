@@ -136,7 +136,11 @@ name goes to the native control, so they work in a plain HTML form and `FormData
 
 - **Atoms:** `UiIcon`, `UiButton` (primary, secondary, bright, light, outline, ghost, transparent, link; small, medium, big; square, block, loading; pill or rect; `on-dark`), `UiTag`, `UiCopyButton`, `UiCheckbox`, `UiSwitch`, `UiImg`, `UiMedia` (with an optional caption), `UiEdgeMark` (the mark of a chosen block)
 - **Molecules:** `UiField`, `UiSelect`, `UiChips` (pill, soft, segment, tile; small, medium; `on-dark`), `UiAlert`, `UiSpecs`, `UiPriceBox` (one box, or one of several plans with `selected`), `UiStepper`, `UiTimeline`, `UiSliderNav` (dots, numbered, arrows; small; `on-dark`; pause button, see [Site setup](docs/SITE-SETUP.md#a-slider-that-turns-by-itself)), `UiCounter` (− / +), `UiTabs`, `UiBreadcrumb`, `UiAccordion` (card, plain, accent; one open at a time), `UiSearch` and `UiLangPicker` (see [Site setup](docs/SITE-SETUP.md#search-and-languages-in-the-header))
-- **Organisms:** `UiCardGrid`, `UiSlider` (see [Site setup](docs/SITE-SETUP.md#a-strip-of-slides)), `UiPageNav` (see [Site setup](docs/SITE-SETUP.md#navigation-on-a-long-page)), `UiModal`, `UiLightbox`, `UiConsent` (cookie consent; see [Site setup](docs/SITE-SETUP.md#cookie-consent))
+- **Organisms:** `UiCardGrid`, `UiSlider` (see [Site setup](docs/SITE-SETUP.md#a-strip-of-slides)), `UiPageNav` (see [Site setup](docs/SITE-SETUP.md#navigation-on-a-long-page)), `UiModal`, `UiLightbox`, `UiConsent` (cookie consent; see [Site setup](docs/SITE-SETUP.md#cookie-consent)), `UiUnsubscribe` (native unsubscribe form with status confirmation)
+- **Content disclosure:** `UiAiLabel` (visible AI-generated/AI-altered label with optional provenance link)
+- **Consumer evidence:** `UiWithdrawal` (two-step contract withdrawal pattern with durable acknowledgement payload)
+- **Children/minors:** `UiAgeGate` (configurable minimum-age choice; legal applicability remains project-owned)
+- **Data rights:** `UiDataRequest` (export/deletion request form; backend process remains project-owned)
 - **Extras, for the whole site:** `UiTips` (see [Site setup](docs/SITE-SETUP.md#tips-on-hover)), `UiCursor` (see [Site setup](docs/SITE-SETUP.md#a-pointer-with-a-label))
 - **Tools:** `UiDevTools` (layout grid, baseline rhythm, outlines, viewport size and a visual a11y/SEO check, in development)
 
@@ -165,6 +169,18 @@ SVG optimisation (`MEDIA-SVG-01`) and command-line processing of the images in `
 
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
+
+## Graph navigation
+
+When Graphify is installed, refresh project navigation after structural code or documentation changes:
+
+```bash
+npm run graphify:update
+npm run graphify:check
+```
+
+Commit `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md` and `graphify-out/wiki/index.md`.
+Leave cache, HTML, hidden build state and generated community articles out of Git.
 
 ## Release
 

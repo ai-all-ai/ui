@@ -4,6 +4,22 @@ All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-27
+
+### Added
+- `UiConsent` settings include an explicit withdrawal action with `withdrawLabel`, removal of the configured storage key and a consent event that sets every category to false; the root element also carries `data-consent="banner"` for browser consent checks.
+- Source gallery reads optional `<image>.rights.json` sidecars and shows source, licence, rights holder, C2PA/provenance and AI status in the viewer.
+- `UiPriceBox` accepts optional renewal and cancellation evidence so subscription prices can show their terms beside the total.
+- `UiUnsubscribe` provides a native, accessible unsubscribe form with hidden email/token fields, cancel and status confirmation.
+- `UiAiLabel` provides visible AI-generated/AI-altered disclosure text and an optional provenance link.
+- Optional Graphify automation uses package scripts and selectively tracks review artifacts.
+- `UiWithdrawal` provides a two-step withdrawal form with contract reference, acknowledgement details and status confirmation.
+- `UiAgeGate` provides a configurable minimum-age choice with optional local confirmation state.
+- `UiDataRequest` provides a native export/deletion data-request form with status confirmation.
+
+### Fixed
+- `UiWithdrawal`, `UiUnsubscribe`, `UiDataRequest` and `UiAgeGate` generate unique heading IDs with `useId()` (preventing duplicate IDs when mounted more than once), and `UiWithdrawal`, `UiUnsubscribe`, `UiDataRequest`, `UiAgeGate` and `UiAiLabel` expose optional props for all remaining hardcoded English labels and `aria-label` strings.
+
 ## [1.5.0] - 2026-12-26
 
 ### Added

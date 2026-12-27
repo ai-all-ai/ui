@@ -597,6 +597,16 @@ try {
   );
   mkdirSync(join(app, 'ds/hero'), { recursive: true });
   writeFileSync(join(app, 'ds/hero/pixel.png'), pixel);
+  writeFileSync(
+    join(app, 'ds/hero/pixel.png.rights.json'),
+    JSON.stringify({
+      source: 'https://example.test/source',
+      licence: 'CC-BY-4.0',
+      rights: 'Example holder',
+      c2pa: 'signed',
+      aiStatus: 'not AI-generated',
+    }),
+  );
   put(
     app,
     '.gitignore',
@@ -614,6 +624,7 @@ try {
     listing.folders.flatMap((folder) => folder.files.map((file) => file.name)),
     ['pixel.png'],
   );
+  assert.deepEqual(listing.folders[0].files[0].licence, 'CC-BY-4.0');
   const served = await fetch(gallery.origin + '/ds-files/ds/hero/pixel.png');
   assert.equal(served.status, 200);
   assert.equal(served.headers.get('content-type'), 'image/png');
@@ -627,6 +638,10 @@ try {
     await page.goto(gallery.origin + '/ui/ds');
     await page.getByRole('heading', { name: 'Source files' }).waitFor();
     await page.getByText('pixel.png').first().waitFor();
+    await page.getByRole('button', { name: 'Open image pixel.png' }).click();
+    await page.getByText('Licence', { exact: true }).waitFor();
+    await page.getByText('CC-BY-4.0', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Close' }).click();
     await page.screenshot({ path: join(work, 'gallery-desktop.png') });
     await headerKeepsLayout(page);
   });
@@ -998,7 +1013,7 @@ import Brandbook from '@ai.all/ui/templates/ui.vue';
   const components = archive.files.filter(({ path }) =>
     /^dist\/components\/Ui\w+\.mjs$/.test(path),
   );
-  assert.equal(components.length, 33);
+  assert.equal(components.length, 38);
   put(
     vite,
     'ssr.mjs',
@@ -1040,6 +1055,11 @@ import UiSelect from '@ai.all/ui/styled/UiSelect';
 import UiMedia from '@ai.all/ui/styled/UiMedia';
 import UiSliderNav from '@ai.all/ui/styled/UiSliderNav';
 import UiSwitch from '@ai.all/ui/styled/UiSwitch';
+import UiUnsubscribe from '@ai.all/ui/styled/UiUnsubscribe';
+import UiAiLabel from '@ai.all/ui/styled/UiAiLabel';
+import UiWithdrawal from '@ai.all/ui/styled/UiWithdrawal';
+import UiAgeGate from '@ai.all/ui/styled/UiAgeGate';
+import UiDataRequest from '@ai.all/ui/styled/UiDataRequest';
 import UiTabs from '@ai.all/ui/styled/UiTabs';
 import { useTurns } from '@ai.all/ui/turns';
 import LegacyIcon from '@ai.all/ui/components/ui/UiIcon.vue';
@@ -1074,8 +1094,13 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
     <UiSwitch :model-value="true" label="News" name="news" value="yes" />
   </form>
   <LegacyIcon name="check" />
-  <UiPriceBox selected locale="en" base-label="Base" :base="1" extras-label="Extras" :extras="0" total-label="Plan" :total="1" />
+  <UiPriceBox selected locale="en" base-label="Base" :base="1" extras-label="Extras" :extras="0" total-label="Plan" :total="1" renewal-label="Renews" renewal-text="Every month" cancellation-label="Cancel" cancellation-text="Same channel as sign-up" />
   <UiMedia alt="Photo" ratio="4 / 1" caption="A caption that stays whole" style="width: 120px" />
+  <UiUnsubscribe email="person@example.com" token="test-token" />
+  <UiAiLabel text="Disclosure example" provenance-url="/provenance" />
+  <UiWithdrawal />
+  <UiAgeGate :min-age="16" />
+  <UiDataRequest />
   <section ref="show" class="show"><b>{{ slide }}</b><UiSliderNav v-model="slide" v-model:playing="playing" :count="3" /></section>
   <div v-if="consentPage">
     <UiConsent v-model:open="settings" title="Cookies" :version="version" :categories="purposes" @consent="choice = $event">
@@ -1179,11 +1204,31 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
       await page.locator('.pbox').first().textContent(),
       /€12\.50[\s\S]*\+€2(?!\.)[\s\S]*€14\.50/,
     );
+    await page.getByText('Every month').waitFor();
+    await page.getByText('Same channel as sign-up').waitFor();
+    await page.getByRole('button', { name: 'Confirm unsubscribe' }).click();
+    await page.getByRole('status').getByText('Unsubscribe request confirmed.').waitFor();
+    await page.getByText('Disclosure example').waitFor();
+    await page.getByRole('link', { name: 'View provenance' }).waitFor();
+    await page.getByLabel('Order or contract').fill('ORDER-1');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Name').fill('Customer');
+    await page.getByLabel('Acknowledgement address').fill('customer@example.com');
+    await page.getByRole('button', { name: 'Confirm withdrawal' }).click();
+    await page.getByRole('status').getByText('Withdrawal request confirmed.').waitFor();
+    await page.getByText('Minimum age: 16').waitFor();
+    await page.getByRole('button', { name: 'I meet the age requirement' }).click();
+    await page.getByText('Minimum age: 16').waitFor({ state: 'detached' });
+    const dataRequest = page.locator('.data-request');
+    await dataRequest.getByLabel(/Email/).fill('person@example.com');
+    await dataRequest.getByLabel('Request').selectOption('delete');
+    await dataRequest.getByRole('button', { name: 'Send request' }).click();
+    await dataRequest.getByRole('status').getByText('Data request recorded.').waitFor();
     const busy = page.getByRole('link', { name: 'Next page' });
     assert.equal(await busy.getAttribute('href'), null);
 
     // form controls carry their name; an error goes away as soon as the value is right
-    const email = page.getByLabel('Email');
+    const email = page.locator('form').first().getByLabel(/Email/);
     await email.fill('nobody');
     await email.blur();
     await page.locator('.field .error').waitFor();
@@ -1311,6 +1356,12 @@ const views = ['one', 'two', 'three'].map((id) => ({ id, label: id }));
     assert.equal(await analytics.isChecked(), true);
     await press('reject');
     assert.equal(await result.textContent(), 'false/false');
+
+    // settings can withdraw consent and remove the configured storage key
+    await footer.click();
+    await press('withdraw');
+    assert.equal(await result.textContent(), 'false/false');
+    assert.equal(await stored(), null);
 
     // a new version asks again; accept allows everything
     await visit(2);

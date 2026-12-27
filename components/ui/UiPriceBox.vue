@@ -13,11 +13,24 @@ const props = withDefaults(
     totalLabel: string;
     total: number;
     note?: string;
+    renewalLabel?: string;
+    renewalText?: string;
+    cancellationLabel?: string;
+    cancellationText?: string;
     currency?: string;
     locale?: string;
     selected?: boolean;
   }>(),
-  { note: '', currency: 'EUR', locale: undefined, selected: undefined },
+  {
+    note: '',
+    renewalLabel: '',
+    renewalText: '',
+    cancellationLabel: '',
+    cancellationText: '',
+    currency: 'EUR',
+    locale: undefined,
+    selected: undefined,
+  },
 );
 const money = (value: number, sign = false) =>
   new Intl.NumberFormat(props.locale, {
@@ -42,6 +55,16 @@ const money = (value: number, sign = false) =>
       <span class="total-value">{{ money(total) }}</span>
       <span v-if="note" class="note">{{ note }}</span>
     </p>
+    <dl v-if="renewalText || cancellationText" class="subscription">
+      <div v-if="renewalText">
+        <dt>{{ renewalLabel || 'Renewal' }}</dt>
+        <dd>{{ renewalText }}</dd>
+      </div>
+      <div v-if="cancellationText">
+        <dt>{{ cancellationLabel || 'Cancellation' }}</dt>
+        <dd>{{ cancellationText }}</dd>
+      </div>
+    </dl>
   </div>
 </template>
 
@@ -89,6 +112,21 @@ const money = (value: number, sign = false) =>
     justify-self: end;
     color: var(--color-ink-600);
     font-size: var(--text-xs);
+  }
+  & > .subscription {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    dt {
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+    dd {
+      margin: var(--space-1) 0 0;
+      color: var(--color-ink-700);
+      font-size: var(--text-sm);
+    }
   }
 }
 </style>

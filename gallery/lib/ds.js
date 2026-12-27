@@ -85,7 +85,19 @@ export const listFiles = (root, folder) => {
     .readdirSync(dir)
     .filter((n) => IMG.test(n))
     .sort()
-    .map((name) => ({ name, size: fs.statSync(path.join(dir, name)).size }));
+    .map((name) => {
+      const file = { name, size: fs.statSync(path.join(dir, name)).size };
+      const sidecar = path.join(dir, `${name}.rights.json`);
+      if (!fs.existsSync(sidecar)) return file;
+      try {
+        const data = JSON.parse(fs.readFileSync(sidecar, 'utf8'));
+        for (const key of ['source', 'licence', 'rights', 'c2pa', 'aiStatus'])
+          if (typeof data[key] === 'string' && data[key].trim()) file[key] = data[key].trim();
+      } catch {
+        // an invalid sidecar is not gallery data and must not break the listing
+      }
+      return file;
+    });
 };
 
 /** Folders that hold images, with their files: the gallery's listing. */
