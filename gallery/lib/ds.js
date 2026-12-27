@@ -157,8 +157,13 @@ export const sourceFile = (root, item) => {
 
 const ensureDir = (file) => fs.mkdirSync(path.dirname(file), { recursive: true });
 
+const sidecarOf = (file) => `${file}.rights.json`;
+
 export const remove = (root, item) => {
-  fs.unlinkSync(sourceFile(root, item));
+  const file = sourceFile(root, item);
+  fs.unlinkSync(file);
+  const sidecar = sidecarOf(file);
+  if (fs.existsSync(sidecar)) fs.unlinkSync(sidecar);
 };
 
 /** Moves files to another folder; a name already taken there is skipped. */
@@ -176,6 +181,8 @@ export const move = (root, items, to) => {
     }
     ensureDir(dest);
     fs.renameSync(from, dest);
+    const fromSidecar = sidecarOf(from);
+    if (fs.existsSync(fromSidecar)) fs.renameSync(fromSidecar, sidecarOf(dest));
     moved.push(item.name);
   }
   return { moved, skipped };
@@ -203,13 +210,19 @@ export const apply = (root, action, items, outs = [], discard = false) => {
       fs.unlinkSync(done);
       return;
     }
-    sourceFile(root, item); // the original is still there
+    const orig = sourceFile(root, item); // the original is still there
     const target = itemPath(root, { folder: item.folder, name: outName });
     // Whatever the result replaces is copied first: the original, or another file that already has the result's name.
     if (fs.existsSync(target)) {
       const backup = itemPath(root, { folder: item.folder, name: path.basename(target) }, BACKUP);
       ensureDir(backup);
       if (!fs.existsSync(backup)) fs.copyFileSync(target, backup);
+    }
+    if (outName !== item.name) {
+      const origSidecar = sidecarOf(orig);
+      const targetSidecar = sidecarOf(target);
+      if (fs.existsSync(origSidecar) && !fs.existsSync(targetSidecar))
+        fs.copyFileSync(origSidecar, targetSidecar);
     }
     fs.renameSync(done, target);
     applied.push(outName);

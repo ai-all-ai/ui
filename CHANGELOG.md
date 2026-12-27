@@ -2,6 +2,13 @@
 
 All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.2] - 2026-12-27
+
+### Fixed
+- Source gallery keeps `<image>.rights.json` sidecars in sync when files are moved, removed or converted from JPEG to PNG by background removal.
+- Consolidated `.gallery-viewer` CSS into a single root block.
+- Added unit tests covering `.rights.json` loading, malformed JSON handling and sidecar lifecycle.
+
 ## [1.6.1] - 2026-12-27
 
 ### Fixed

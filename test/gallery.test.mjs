@@ -241,3 +241,35 @@ test('backgroundMask fills only the flat colour connected to the edge', () => {
   const mask = ds.backgroundMask(data, w, h, 8);
   assert.deepEqual([...mask], [1, 1, 1, 1, 0, 1, 1, 1, 1]);
 });
+
+test(
+  'rights sidecars are loaded, survive malformed JSON, and follow move/remove/apply',
+  fresh((g, base) => {
+    put(at(base, 'logos', 'good.jpg'), 'img');
+    put(
+      at(base, 'logos', 'good.jpg.rights.json'),
+      JSON.stringify({ source: 'studio', licence: 'CC-BY-4.0', aiStatus: 'none' }),
+    );
+    put(at(base, 'logos', 'bad.png'), 'img');
+    put(at(base, 'logos', 'bad.png.rights.json'), '{not-json');
+    put(at(base, 'shop', 'keep.png'), 'x');
+
+    const listed = ds.listing(g).find((f) => f.folder === 'ds/logos').files;
+    const good = listed.find((f) => f.name === 'good.jpg');
+    const bad = listed.find((f) => f.name === 'bad.png');
+    assert.equal(good.source, 'studio');
+    assert.equal(good.licence, 'CC-BY-4.0');
+    assert.equal(bad.source, undefined);
+
+    ds.move(g, [{ folder: 'ds/logos', name: 'good.jpg' }], 'ds/shop');
+    assert.ok(fs.existsSync(at(base, 'shop', 'good.jpg.rights.json')));
+    assert.ok(!fs.existsSync(at(base, 'logos', 'good.jpg.rights.json')));
+
+    put(at(base, '_processed', 'bg', 'shop', 'good.png'), 'png');
+    ds.apply(g, 'bg', [{ folder: 'ds/shop', name: 'good.jpg' }], ['good.png']);
+    assert.ok(fs.existsSync(at(base, 'shop', 'good.png.rights.json')));
+
+    ds.remove(g, { folder: 'ds/shop', name: 'good.png' });
+    assert.ok(!fs.existsSync(at(base, 'shop', 'good.png.rights.json')));
+  }),
+);
