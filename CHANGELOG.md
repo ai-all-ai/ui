@@ -2,7 +2,10 @@
 
 All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.6.1] - 2026-12-27
+
+### Fixed
+- Source Gallery viewer dialog uses a unique `useId` label target.
 
 ## [1.6.0] - 2026-12-27
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Viewer of the source gallery: one image full screen with zoom, neighbours, selection and copy.
 // A result shows before and after side by side. Native <dialog>, so focus stays inside and Escape closes it.
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref, useId } from 'vue';
 import UiButton from '../../components/ui/UiButton.vue';
 import UiCopyButton from '../../components/ui/UiCopyButton.vue';
 
@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);
+const titleId = useId();
 const zoom = ref<'fit' | '1' | '2'>('1');
 const item = computed(() => props.items[props.index]);
 const go = (step: number) => {
@@ -56,13 +57,13 @@ onMounted(() => dialog.value?.showModal());
   <dialog
     ref="dialog"
     class="gallery-viewer"
-    aria-labelledby="gallery-viewer-title"
+    :aria-labelledby="titleId"
     @keydown="onKey"
     @close="emit('close')"
   >
     <div v-if="item" class="inner">
       <div class="bar">
-        <span id="gallery-viewer-title" class="name"
+        <span :id="titleId" class="name"
           >{{ item.name }}
           <small>{{ item.dims }} · {{ index + 1 }} / {{ items.length }}</small></span
         >
@@ -183,13 +184,6 @@ onMounted(() => dialog.value?.showModal());
     overflow-wrap: anywhere;
     font-weight: 700;
   }
-}
-.name small {
-  margin-left: 0.4rem;
-  font-weight: 400;
-  color: var(--color-ink-600);
-}
-.gallery-viewer {
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -202,27 +196,22 @@ onMounted(() => dialog.value?.showModal());
     min-height: 0;
     overflow: auto;
   }
-}
-.canvas.-pair {
-  gap: 2px;
-}
-.gallery-viewer .rights {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.5rem 1rem;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--color-line);
-  background: var(--color-paper);
-  dt {
-    font-weight: 700;
+  .rights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-paper);
+    dt {
+      font-weight: 700;
+    }
+    dd {
+      margin: 0.15rem 0 0;
+      overflow-wrap: anywhere;
+    }
   }
-  dd {
-    margin: 0.15rem 0 0;
-    overflow-wrap: anywhere;
-  }
-}
-.gallery-viewer {
   .pane {
     position: relative;
     display: flex;
@@ -232,6 +221,14 @@ onMounted(() => dialog.value?.showModal());
     justify-content: center;
     margin: 0;
   }
+}
+.name small {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  color: var(--color-ink-600);
+}
+.canvas.-pair {
+  gap: 2px;
 }
 .pane figcaption {
   position: absolute;

@@ -641,6 +641,9 @@ try {
     await page.getByRole('button', { name: 'Open image pixel.png' }).click();
     await page.getByText('Licence', { exact: true }).waitFor();
     await page.getByText('CC-BY-4.0', { exact: true }).waitFor();
+    const dialog = page.getByRole('dialog');
+    const labelledBy = await dialog.getAttribute('aria-labelledby');
+    assert.equal(await page.locator(`[id="${labelledBy}"]`).count(), 1);
     await page.getByRole('button', { name: 'Close' }).click();
     await page.screenshot({ path: join(work, 'gallery-desktop.png') });
     await headerKeepsLayout(page);
