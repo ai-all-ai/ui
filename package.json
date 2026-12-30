@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ui",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Standalone Vue UI system, design tokens, Media Engine, Brandbook, and Nuxt developer tools",
   "keywords": [
     "ai.all",

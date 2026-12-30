@@ -2,6 +2,11 @@
 
 All notable changes to @ai.all/ui are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.6.3] - 2026-12-30
+
+### Changed
+- `README.md` links to the shared AI.ALL Graphify guide instead of repeating Graphify commands and tracked artifact rules.
+
 ## [1.6.2] - 2026-12-27
 
 ### Fixed
